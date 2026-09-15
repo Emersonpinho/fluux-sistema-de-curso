@@ -9,7 +9,7 @@ $erro    = isset($_GET["erro"]) ? $_GET["erro"] : null;
 
 // Busca todos os alunos com dados do nível e contagem de cursos
 $query_alunos = "
-    SELECT a.matricula, a.nome, a.cpf, a.email,
+    SELECT a.matricula, a.nome, a.cpf, a.email, a.foto,
            COALESCE(n.nome, 'Iniciante') AS nivel_nome,
            (SELECT COUNT(*) FROM matricula_curso mc WHERE mc.aluno_matricula = a.matricula) AS total_matriculas,
            (SELECT COUNT(*) FROM curso_salvo cs WHERE cs.aluno_matricula = a.matricula) AS total_salvos
@@ -288,7 +288,7 @@ function formatarCPF($cpf) {
                                         <td><strong>#<?= str_pad($aluno["matricula"], 4, '0', STR_PAD_LEFT) ?></strong></td>
                                         <td>
                                             <div class="aluno-nome-col">
-                                                <div class="student-avatar"><?= $letra_aluno ?></div>
+                                                <div class="student-avatar"><?php if (!empty($aluno["foto"])): ?><img src="../<?= htmlspecialchars(ltrim($aluno["foto"], "/")) ?>" alt="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;"><?php else: ?><?= $letra_aluno ?><?php endif; ?></div>
                                                 <div>
                                                     <a href="detalhes_aluno.php?matricula=<?= $aluno["matricula"] ?>" class="aluno-link-detalhes" title="Clique para ver o perfil completo">
                                                         <?= htmlspecialchars($aluno["nome"]) ?>
@@ -442,3 +442,4 @@ function formatarCPF($cpf) {
 <?php
 mysqli_close($conexao);
 ?>
+

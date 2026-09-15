@@ -21,6 +21,12 @@ if ($erro === "senha") {
     $msg_erro = "E-mail ou CPF já cadastrado no sistema.";
 } elseif ($erro === "campos") {
     $msg_erro = "Preencha todos os campos obrigatórios.";
+} elseif ($erro === "extensao_imagem") {
+    $msg_erro = "Formato de foto inválido. Por favor, envie JPG, PNG ou WEBP.";
+} elseif ($erro === "tamanho_imagem") {
+    $msg_erro = "A foto selecionada é muito grande. O limite máximo é 3MB.";
+} elseif ($erro === "imagem_invalida" || $erro === "upload_foto") {
+    $msg_erro = "Arquivo de imagem inválido. Tente enviar outra foto.";
 } elseif ($erro) {
     $msg_erro = "Ocorreu um erro ao realizar o cadastro. Tente novamente.";
 }
@@ -64,6 +70,124 @@ if ($erro === "senha") {
             border-color: #dc2626 !important;
             box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
         }
+
+        /* --- ESTILOS DO UPLOAD DE FOTO --- */
+        .campo-foto-cadastro {
+            margin-bottom: 20px;
+            background: #f8fafc;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 16px;
+            padding: 16px;
+            transition: all 0.25s ease;
+        }
+
+        .campo-foto-cadastro:hover,
+        .campo-foto-cadastro.arrastando {
+            border-color: var(--azul-escuro, #2857c6);
+            background: #f0f7ff;
+        }
+
+        .label-foto {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 10px;
+        }
+
+        .label-foto .opcional {
+            font-size: 0.76rem;
+            color: #64748b;
+            font-weight: 400;
+        }
+
+        .foto-upload-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .foto-preview-container {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            position: relative;
+        }
+
+        .foto-preview-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .foto-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            font-size: 0.65rem;
+            text-align: center;
+            gap: 2px;
+        }
+
+        .foto-upload-info {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .btn-escolher-foto {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #101c3d;
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            width: fit-content;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(16, 28, 61, 0.15);
+        }
+
+        .btn-escolher-foto:hover {
+            background: #2857c6;
+            transform: translateY(-1px);
+        }
+
+        .foto-ajuda {
+            font-size: 0.75rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 250px;
+        }
+
+        .btn-remover-foto-preview {
+            background: transparent;
+            border: none;
+            color: #dc2626;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+            width: fit-content;
+            text-decoration: underline;
+        }
     </style>
 </head>
 
@@ -78,9 +202,9 @@ if ($erro === "senha") {
     <div class="auth-wrapper">
         <div class="auth-card auth-card-larga">
 
-            <span class="auth-eyebrow">Comece agora</span>
+            <span class="auth-eyebrow">Criar conta</span>
             <h1>Cadastro de aluno</h1>
-            <span class="subtitulo">Vamos começar sua jornada com a gente!</span>
+            <span class="subtitulo">Crie sua conta gratuita para acessar os cursos e materiais.</span>
 
             <div 
                 class="msg-erro-animada" 
@@ -95,7 +219,37 @@ if ($erro === "senha") {
                 <span id="alerta-erro-texto"><?= htmlspecialchars($msg_erro) ?></span>
             </div>
 
-            <form id="form-cadastro" action="../php/cadastrar_aluno.php" method="post">
+            <form id="form-cadastro" action="../php/cadastrar_aluno.php" method="post" enctype="multipart/form-data">
+
+                <!-- UPLOAD DA FOTO DE PERFIL / LOGIN -->
+                <div class="campo-foto-cadastro">
+                    <label class="label-foto">Foto de login / perfil <span class="opcional">(opcional)</span></label>
+                    <div class="foto-upload-wrapper">
+                        <div class="foto-preview-container" id="foto-preview-container">
+                            <img id="foto-preview" src="" alt="Prévia da foto" style="display: none;">
+                            <div id="foto-placeholder" class="foto-placeholder">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                                <span>Sem foto</span>
+                            </div>
+                        </div>
+
+                        <div class="foto-upload-info">
+                            <label for="foto" class="btn-escolher-foto">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                    <circle cx="12" cy="13" r="4"></circle>
+                                </svg>
+                                <span>Escolher foto</span>
+                            </label>
+                            <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp,image/jpg" style="display: none;">
+                            <span class="foto-ajuda" id="foto-nome">JPG, PNG ou WEBP (máx. 3MB)</span>
+                            <button type="button" id="btn-remover-foto" class="btn-remover-foto-preview" style="display: none;">Remover foto</button>
+                        </div>
+                    </div>
+                </div>
 
                 <label for="nome">Nome do aluno</label>
                 <input 
@@ -201,6 +355,44 @@ if ($erro === "senha") {
 
 
     <script>
+        // Preview da Foto Selecionada
+        const fotoInput = document.getElementById('foto');
+        const fotoPreview = document.getElementById('foto-preview');
+        const fotoPlaceholder = document.getElementById('foto-placeholder');
+        const fotoNome = document.getElementById('foto-nome');
+        const btnRemoverFoto = document.getElementById('btn-remover-foto');
+
+        fotoInput.addEventListener('change', function () {
+            const file = this.files[0];
+            if (file) {
+                // Valida tamanho de 3MB
+                if (file.size > 3 * 1024 * 1024) {
+                    alert('A imagem selecionada excede o limite máximo de 3MB.');
+                    this.value = '';
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    fotoPreview.src = e.target.result;
+                    fotoPreview.style.display = 'block';
+                    fotoPlaceholder.style.display = 'none';
+                    fotoNome.textContent = file.name;
+                    btnRemoverFoto.style.display = 'inline-block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        btnRemoverFoto.addEventListener('click', function () {
+            fotoInput.value = '';
+            fotoPreview.src = '';
+            fotoPreview.style.display = 'none';
+            fotoPlaceholder.style.display = 'flex';
+            fotoNome.textContent = 'JPG, PNG ou WEBP (máx. 3MB)';
+            btnRemoverFoto.style.display = 'none';
+        });
+
         // Máscara e validação do CPF
         const cpfInput = document.getElementById('cpf');
 

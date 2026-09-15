@@ -58,6 +58,7 @@ if ($senha_correta) {
     $_SESSION["usuario_id"]    = $aluno["matricula"];
     $_SESSION["usuario_nome"]  = $aluno["nome"];
     $_SESSION["usuario_email"] = $aluno["email"];
+    $_SESSION["usuario_foto"]  = !empty($aluno["foto"]) ? $aluno["foto"] : "";
     $_SESSION["tipo_usuario"]  = "aluno";
 
     mysqli_close($conexao);

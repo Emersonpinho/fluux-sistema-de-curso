@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Determina caminhos relativos de acordo com a pasta da página atual
     const isInsidePages = window.location.pathname.includes('/pages/') || window.location.pathname.includes('/perfil/');
     const isInsideCursosOuAulas = window.location.pathname.includes('/pages/cursos/') || window.location.pathname.includes('/aulas/');
+    const isPaginaSalvos = window.location.pathname.includes('salvos.html') || window.location.pathname.includes('salvos.php');
 
     function getPhpEndpoint() {
         if (isInsideCursosOuAulas) return '../../php/favoritar.php';
@@ -195,6 +196,9 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(res => res.json())
         .then(data => {
             let listaFinal = [];
+            if (data.cursos && typeof data.cursos === 'object') {
+                Object.assign(BANCO_CURSOS, data.cursos);
+            }
             if (data.success && Array.isArray(data.favoritos)) {
                 listaFinal = data.favoritos;
                 setLocalSalvos(listaFinal);
@@ -204,14 +208,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             listaFinal.forEach(codigo => aplicarEstadoSalvoEmTodos(codigo, true));
 
-            if (window.location.pathname.includes('salvos.html')) {
+            if (isPaginaSalvos) {
                 renderizarPaginaSalvos(listaFinal);
             }
         })
         .catch(() => {
             // Em servidores sem suporte a PHP (como Live Server 5500), usa LocalStorage
             salvosLocais.forEach(codigo => aplicarEstadoSalvoEmTodos(codigo, true));
-            if (window.location.pathname.includes('salvos.html')) {
+            if (isPaginaSalvos) {
                 renderizarPaginaSalvos(salvosLocais);
             }
         });
@@ -236,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Se estivermos na página salvos.html ou perfil.php e desfavoritou, anima e remove o card
         const cardSalvamento = btn.closest('[data-card-codigo]');
-        if (cardSalvamento && !novoEstado && (window.location.pathname.includes('salvos.html') || window.location.pathname.includes('perfil.php') || window.location.pathname.includes('/perfil/'))) {
+        if (cardSalvamento && !novoEstado && (isPaginaSalvos || window.location.pathname.includes('perfil.php') || window.location.pathname.includes('/perfil/'))) {
             cardSalvamento.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
             cardSalvamento.style.opacity = '0';
             cardSalvamento.style.transform = 'scale(0.9)';

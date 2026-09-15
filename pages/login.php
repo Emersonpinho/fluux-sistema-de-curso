@@ -61,9 +61,9 @@ $erro = isset($_GET["erro"]) ? $_GET["erro"] : null;
     <div class="auth-wrapper">
         <div class="auth-card">
 
-            <span class="auth-eyebrow">Bem-vindo de volta</span>
-            <h1>Login do aluno</h1>
-            <span class="subtitulo">É bom ter você conosco novamente!</span>
+            <span class="auth-eyebrow">Área do aluno</span>
+            <h1>Entrar na plataforma</h1>
+            <span class="subtitulo">Informe seu e-mail e senha para acessar suas aulas.</span>
 
             <?php if ($erro): ?>
                 <div class="msg-erro-animada">

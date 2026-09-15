@@ -36,7 +36,7 @@ $matricula = $_SESSION["usuario_id"];
    BUSCA OS DADOS DO USUÁRIO
 ===================================================== */
 
-$sql = "SELECT matricula, nome, cpf, email, nivel_id
+$sql = "SELECT matricula, nome, cpf, email, nivel_id, foto
         FROM aluno
         WHERE matricula = '$matricula'";
 
@@ -62,6 +62,11 @@ $email = $aluno["email"];
 $cpf = $aluno["cpf"];
 $matricula = $aluno["matricula"];
 $nivel_id = $aluno["nivel_id"];
+$foto = !empty($aluno["foto"]) ? $aluno["foto"] : "";
+$_SESSION["usuario_foto"] = $foto;
+
+$msg = isset($_GET["msg"]) ? $_GET["msg"] : null;
+$erro_foto = isset($_GET["erro_foto"]) ? $_GET["erro_foto"] : null;
 
 $inicial = strtoupper(substr($nome, 0, 1));
 
@@ -71,7 +76,7 @@ $inicial = strtoupper(substr($nome, 0, 1));
 ===================================================== */
 
 $sql_matriculas = "
-    SELECT c.codigo, c.nome, c.ementa, c.duracao, n.nome AS nivel_nome
+    SELECT c.codigo, c.nome, c.ementa, c.duracao, c.url_imagem, n.nome AS nivel_nome
     FROM matricula_curso mc
     JOIN curso c ON mc.curso_codigo = c.codigo
     JOIN nivel n ON c.nivel_id = n.id
@@ -94,7 +99,7 @@ if ($resultado_matriculas) {
 ===================================================== */
 
 $sql_salvos = "
-    SELECT c.codigo, c.nome, c.ementa, c.duracao, n.nome AS nivel_nome
+    SELECT c.codigo, c.nome, c.ementa, c.duracao, c.url_imagem, n.nome AS nivel_nome
     FROM curso_salvo cs
     JOIN curso c ON cs.curso_codigo = c.codigo
     JOIN nivel n ON c.nivel_id = n.id
@@ -113,11 +118,11 @@ if ($resultado_salvos) {
 
 // Mapa de imagens e links padrão dos cursos
 $info_cursos = [
-    1 => ["imagem" => "../assets/images/cursos/web.webp", "link" => "../pages/cursos/curso-web.html"],
-    2 => ["imagem" => "../assets/images/cursos/backend.webp", "link" => "../pages/cursos/curso-backend.html"],
-    3 => ["imagem" => "../assets/images/cursos/mobile.jpg", "link" => "../pages/cursos/curso-mobile.html"],
-    4 => ["imagem" => "../assets/images/cursos/algoritmo.jpg", "link" => "../pages/cursos/curso-estrutura-dados.html"],
-    5 => ["imagem" => "../assets/images/cursos/ciberseguranca.webp", "link" => "../pages/cursos/curso-ciberseguranca.html"],
+    1 => ["imagem" => "../assets/images/cursos/web.webp", "link" => "../pages/curso.php?id=1"],
+    2 => ["imagem" => "../assets/images/cursos/backend.webp", "link" => "../pages/curso.php?id=2"],
+    3 => ["imagem" => "../assets/images/cursos/mobile.jpg", "link" => "../pages/curso.php?id=3"],
+    4 => ["imagem" => "../assets/images/cursos/algoritmo.jpg", "link" => "../pages/curso.php?id=4"],
+    5 => ["imagem" => "../assets/images/cursos/ciberseguranca.webp", "link" => "../pages/curso.php?id=5"],
 ];
 
 mysqli_close($conexao);
@@ -136,6 +141,7 @@ mysqli_close($conexao);
     <title>Meu Perfil - Fluux</title>
 
     <link rel="stylesheet" href="../css/perfil.css">
+    <link rel="stylesheet" href="../css/navbar.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -150,67 +156,11 @@ mysqli_close($conexao);
 <body>
 
 
-    <!-- =================================================
-         NAVBAR
-    ================================================== -->
-
-    <div class="navbar">
-
-        <div class="topbar">
-
-
-            <a class="logo" href="../index.php">
-
-                <img
-                    src="../assets/images/logos/logo fluux BRANCA.png"
-                    alt="Fluux"
-                    class="logo-img"
-                >
-
-            </a>
-
-
-            <nav class="nav-links">
-
-                <a href="../index.php">
-                    Cursos
-                </a>
-
-                <a href="../pages/salvos.html">
-                    Salvos
-                </a>
-
-                <a href="../pages/sobre.html">
-                    Sobre
-                </a>
-
-                <a href="../pages/contato.html">
-                    Contato
-                </a>
-
-            </nav>
-
-
-            <div class="perfil-nav">
-
-                <div class="perfil-avatar pequeno">
-                    <?php echo htmlspecialchars($inicial); ?>
-                </div>
-
-                <span>
-                    <?php echo htmlspecialchars($nome); ?>
-                </span>
-
-                <a href="../php/logout.php" class="btn-sair">
-                    Sair
-                </a>
-
-            </div>
-
-
-        </div>
-
-    </div>
+    <!-- NAVBAR -->
+    <?php 
+    $navbar_root = "../"; 
+    require_once __DIR__ . "/../php/navbar.php"; 
+    ?>
 
 
 
@@ -219,6 +169,29 @@ mysqli_close($conexao);
     ================================================== -->
 
     <main class="perfil-container">
+
+        <?php if ($msg === "foto_atualizada"): ?>
+            <div class="alerta-foto alerta-foto-sucesso">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span>Sua foto de perfil foi atualizada com sucesso!</span>
+            </div>
+        <?php elseif ($msg === "foto_removida"): ?>
+            <div class="alerta-foto alerta-foto-sucesso">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>Foto de perfil removida com sucesso.</span>
+            </div>
+        <?php elseif (!empty($erro_foto)): ?>
+            <div class="alerta-foto alerta-foto-erro">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                <span>
+                    <?php 
+                    if ($erro_foto === 'tamanho') echo 'A imagem selecionada é muito grande. O tamanho máximo permitido é 3MB.';
+                    elseif ($erro_foto === 'extensao') echo 'Formato de imagem inválido. Use JPG, PNG ou WEBP.';
+                    else echo 'Não foi possível atualizar a foto. Tente novamente.';
+                    ?>
+                </span>
+            </div>
+        <?php endif; ?>
 
 
         <section class="perfil-card">
@@ -229,10 +202,30 @@ mysqli_close($conexao);
             <div class="perfil-header">
 
 
-                <div class="perfil-avatar grande">
+                <div class="perfil-avatar-container">
+                    <div class="perfil-avatar grande">
+                        <?php if (!empty($foto)): ?>
+                            <img src="../<?= htmlspecialchars(ltrim($foto, '/')) ?>" alt="<?= htmlspecialchars($nome); ?>">
+                        <?php else: ?>
+                            <span><?= htmlspecialchars($inicial); ?></span>
+                        <?php endif; ?>
+                    </div>
 
-                    <?php echo htmlspecialchars($inicial); ?>
-
+                    <form id="form-foto-perfil" action="../php/atualizar_foto_perfil.php" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                        <input type="file" id="nova_foto" name="nova_foto" accept="image/jpeg,image/png,image/webp,image/jpg" style="display: none;" onchange="if(this.files[0]) document.getElementById('form-foto-perfil').submit();">
+                        <button type="button" class="btn-alterar-foto-perfil" onclick="document.getElementById('nova_foto').click();">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                <circle cx="12" cy="13" r="4"></circle>
+                            </svg>
+                            <?= !empty($foto) ? 'Alterar foto' : 'Adicionar foto' ?>
+                        </button>
+                        <?php if (!empty($foto)): ?>
+                            <a href="../php/atualizar_foto_perfil.php?remover=1" class="link-remover-foto" onclick="return confirm('Deseja realmente remover sua foto de perfil?');">
+                                Remover foto
+                            </a>
+                        <?php endif; ?>
+                    </form>
                 </div>
 
 
@@ -381,8 +374,8 @@ mysqli_close($conexao);
                     <?php foreach ($cursos_matriculados as $c_mat): 
                         $cod_num = (int)$c_mat["codigo"];
                         $cod_pad = str_pad($cod_num, 3, "0", STR_PAD_LEFT);
-                        $img = isset($info_cursos[$cod_num]["imagem"]) ? $info_cursos[$cod_num]["imagem"] : "../assets/images/cursos/web.webp";
-                        $lnk = isset($info_cursos[$cod_num]["link"]) ? $info_cursos[$cod_num]["link"] : "../index.php";
+                        $img = !empty($c_mat["url_imagem"]) ? "../" . ltrim($c_mat["url_imagem"], "/") : (isset($info_cursos[$cod_num]["imagem"]) ? $info_cursos[$cod_num]["imagem"] : "../assets/images/cursos/desenvolvimento_web.jpg");
+                        $lnk = isset($info_cursos[$cod_num]["link"]) ? $info_cursos[$cod_num]["link"] : "../pages/curso.php?id=" . $cod_num;
                     ?>
 
                         <article class="curso-card-perfil" data-card-matricula="<?php echo $cod_pad; ?>">
@@ -453,8 +446,8 @@ mysqli_close($conexao);
                     <?php foreach ($cursos_salvos as $curso): 
                         $cod_num = (int)$curso["codigo"];
                         $cod_pad = str_pad($cod_num, 3, "0", STR_PAD_LEFT);
-                        $img = isset($info_cursos[$cod_num]["imagem"]) ? $info_cursos[$cod_num]["imagem"] : "../assets/images/cursos/web.webp";
-                        $lnk = isset($info_cursos[$cod_num]["link"]) ? $info_cursos[$cod_num]["link"] : "../index.php";
+                        $img = !empty($curso["url_imagem"]) ? "../" . ltrim($curso["url_imagem"], "/") : (isset($info_cursos[$cod_num]["imagem"]) ? $info_cursos[$cod_num]["imagem"] : "../assets/images/cursos/desenvolvimento_web.jpg");
+                        $lnk = isset($info_cursos[$cod_num]["link"]) ? $info_cursos[$cod_num]["link"] : "../pages/curso.php?id=" . $cod_num;
                     ?>
 
                         <article class="curso-card-perfil" data-card-codigo="<?php echo $cod_pad; ?>">
@@ -514,7 +507,7 @@ mysqli_close($conexao);
     </footer>
 
 
-    <script src="../js/favoritos.js"></script>
+    <script src="../js/favoritos.js?v=20260913"></script>
     <script src="../js/matricula.js"></script>
 
 </body>

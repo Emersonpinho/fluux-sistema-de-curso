@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 // Endpoint para gerenciamento de matrículas (tabela matricula_curso)
 session_start();
 

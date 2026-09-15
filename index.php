@@ -1,6 +1,70 @@
 <?php
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+require_once "php/conexao.php";
+require_once "php/seed_cursos.php";
+
+/** @var mysqli $conexao */
+
+// Busca apenas cursos ativos no banco de dados para os alunos na tela inicial
+$sql_cursos = "
+    SELECT c.codigo, c.nome, c.status, c.duracao, c.ementa, c.url_imagem,
+           COALESCE(n.nome, 'Iniciante') AS nivel_nome
+    FROM curso c
+    LEFT JOIN nivel n ON c.nivel_id = n.id
+    WHERE c.status = 'ativo'
+    ORDER BY c.codigo ASC
+";
+$res_cursos = mysqli_query($conexao, $sql_cursos);
+$lista_cursos = array();
+if ($res_cursos) {
+    while ($row = mysqli_fetch_assoc($res_cursos)) {
+        $lista_cursos[] = $row;
+    }
+}
+$total_cursos = count($lista_cursos);
+
+// Função auxiliar para definir imagem adequada do curso
+function obterImagemCurso($codigo, $nome = '') {
+    $imagens_padrao = array(
+        1 => 'assets/images/cursos/web.webp',
+        2 => 'assets/images/cursos/backend.webp',
+        3 => 'assets/images/cursos/mobile.jpg',
+        4 => 'assets/images/cursos/algoritmo.jpg',
+        5 => 'assets/images/cursos/ciberseguranca.webp',
+    );
+
+    if (isset($imagens_padrao[$codigo])) {
+        return $imagens_padrao[$codigo];
+    }
+
+    $nome_lower = strtolower($nome);
+    if (strpos($nome_lower, 'web') !== false || strpos($nome_lower, 'front') !== false || strpos($nome_lower, 'html') !== false) {
+        return 'assets/images/cursos/web.webp';
+    }
+    if (strpos($nome_lower, 'back') !== false || strpos($nome_lower, 'php') !== false || strpos($nome_lower, 'sql') !== false || strpos($nome_lower, 'banco') !== false) {
+        return 'assets/images/cursos/backend.webp';
+    }
+    if (strpos($nome_lower, 'mobil') !== false || strpos($nome_lower, 'app') !== false || strpos($nome_lower, 'flutter') !== false || strpos($nome_lower, 'android') !== false) {
+        return 'assets/images/cursos/mobile.jpg';
+    }
+    if (strpos($nome_lower, 'dado') !== false || strpos($nome_lower, 'algorit') !== false || strpos($nome_lower, 'lógica') !== false || strpos($nome_lower, 'logica') !== false) {
+        return 'assets/images/cursos/algoritmo.jpg';
+    }
+    if (strpos($nome_lower, 'seguran') !== false || strpos($nome_lower, 'ciber') !== false || strpos($nome_lower, 'cyber') !== false || strpos($nome_lower, 'hack') !== false) {
+        return 'assets/images/cursos/ciberseguranca.webp';
+    }
+
+    return 'assets/images/cursos/desenvolvimento_web.jpg';
+}
+
+// Função auxiliar para definir o link de detalhes / realização do curso
+function obterLinkCurso($codigo) {
+    return 'pages/curso.php?id=' . $codigo;
+}
 
 ?>
 
@@ -14,6 +78,7 @@ session_start();
     <title>Fluux - Seu Sistema de Cursos</title>
 
     <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/navbar.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link
@@ -25,163 +90,10 @@ session_start();
 <body>
 
     <!-- NAVBAR -->
-
-    <div class="navbar">
-
-        <div class="topbar">
-
-            <!-- LOGO -->
-
-            <a class="logo" href="index.php">
-
-                <img
-                    src="assets/images/logos/logo fluux BRANCA.png"
-                    alt="Fluux"
-                    class="logo-img"
-                >
-
-            </a>
-
-
-            <!-- MENU -->
-
-            <nav class="nav-links">
-
-                <a href="index.php">
-                    Cursos
-                </a>
-
-                <a href="pages/salvos.html">
-                    Salvos
-                </a>
-
-                <a href="pages/sobre.html">
-                    Sobre
-                </a>
-
-                <a href="pages/contato.html">
-                    Contato
-                </a>
-
-            </nav>
-
-
-            <!-- BUSCA -->
-
-            <div class="nav-search">
-
-                <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="white"
-                    stroke-width="2"
-                >
-
-                    <circle
-                        cx="11"
-                        cy="11"
-                        r="7"
-                    ></circle>
-
-                    <line
-                        x1="21"
-                        y1="21"
-                        x2="16.65"
-                        y2="16.65"
-                    ></line>
-
-                </svg>
-
-                <input
-                    type="text"
-                    id="busca-curso"
-                    placeholder="Buscar curso..."
-                >
-
-            </div>
-
-
-            <!-- =================================================
-                 ÁREA DE LOGIN / USUÁRIO
-            ================================================== -->
-
-            <nav class="topbar-actions">
-
-                <?php if (isset($_SESSION["usuario_id"])): ?>
-
-                    <!-- USUÁRIO LOGADO -->
-
-                    <div class="usuario-logado">
-
-                        <?php if (isset($_SESSION["tipo_usuario"]) && $_SESSION["tipo_usuario"] === "adm"): ?>
-                            <a
-                                href="admin/index.php"
-                                class="usuario-link"
-                                style="background: rgba(198, 255, 92, 0.15); padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(198, 255, 92, 0.35);"
-                            >
-
-                                <span class="usuario-avatar" style="background: #c6ff5c; color: #101c3d;">
-                                    <?= strtoupper(substr($_SESSION["usuario_nome"], 0, 1)) ?>
-                                </span>
-
-                                <span class="usuario-nome" style="color: #c6ff5c;">
-                                    <?= htmlspecialchars($_SESSION["usuario_nome"]) ?> (ADM)
-                                </span>
-
-                            </a>
-                        <?php else: ?>
-                            <a
-                                href="perfil/perfil.php"
-                                class="usuario-link"
-                            >
-
-                                <span class="usuario-avatar">
-                                    <?= strtoupper(substr($_SESSION["usuario_nome"], 0, 1)) ?>
-                                </span>
-
-                                <span class="usuario-nome">
-                                    <?= htmlspecialchars($_SESSION["usuario_nome"]) ?>
-                                </span>
-
-                            </a>
-                        <?php endif; ?>
-
-
-                        <a
-                            href="php/logout.php"
-                            class="btn-sair"
-                        >
-                            Sair
-                        </a>
-
-                    </div>
-
-
-                <?php else: ?>
-
-                    <!-- USUÁRIO NÃO LOGADO -->
-
-                    <div class="auth-links">
-
-                        <a href="pages/login.php">
-                            Entrar
-                        </a>
-
-                        <a href="pages/cadastro.html">
-                            Cadastrar
-                        </a>
-
-                    </div>
-
-                <?php endif; ?>
-
-            </nav>
-
-        </div>
-
-    </div>
+    <?php 
+    $navbar_root = ""; 
+    require_once __DIR__ . "/php/navbar.php"; 
+    ?>
 
 
     <!-- =====================================================
@@ -195,21 +107,20 @@ session_start();
             <div class="hero-content">
 
                 <span class="hero-eyebrow">
-                    Plataforma 100% gratuita
+                    Cursos práticos de programação
                 </span>
 
 
                 <h1>
-                    Desperte seu potencial com
+                    Aprenda tecnologia direto ao
                     <span class="destaque">
-                        nossos cursos
+                        ponto
                     </span>.
                 </h1>
 
 
                 <p>
-                    Cursos de tecnologia pensados para quem está começando do zero:
-                    do primeiro código até os fundamentos de segurança da informação.
+                    Aulas em vídeo, materiais de apoio e projetos práticos criados por estudantes para quem quer dar os primeiros passos na área.
                 </p>
 
 
@@ -217,7 +128,7 @@ session_start();
 
                     <a
                         class="btn-primario"
-                        href="cadastro.html"
+                        href="pages/cadastro.php"
                     >
                         Criar conta grátis
                     </a>
@@ -237,7 +148,7 @@ session_start();
                     <div class="stat">
 
                         <strong>
-                            5
+                            <?= $total_cursos ?>
                         </strong>
 
                         <span>
@@ -590,7 +501,7 @@ session_start();
                     </span>
 
                     <span>
-                        5 cursos
+                        <?= $total_cursos ?> <?= $total_cursos === 1 ? 'curso' : 'cursos' ?>
                         <small>
                             prontos pra começar
                         </small>
@@ -634,370 +545,98 @@ session_start();
 
         <section class="cursos-grid">
 
+            <?php if (!empty($lista_cursos)): ?>
 
-            <!-- CURSO 001 -->
+                <?php foreach ($lista_cursos as $curso): 
+                    $cod_num = (int)$curso["codigo"];
+                    $cod_pad = str_pad($cod_num, 3, "0", STR_PAD_LEFT);
+                    $img_curso = !empty($curso["url_imagem"]) ? $curso["url_imagem"] : obterImagemCurso($cod_num, $curso["nome"]);
+                    $link_curso = obterLinkCurso($cod_num);
+                ?>
 
-            <article class="curso-card">
+                    <article class="curso-card" data-codigo="<?= $cod_pad ?>">
 
-                <div class="curso-thumb">
+                        <div class="curso-thumb">
 
-                    <img
-                        src="assets/images/cursos/web.webp"
-                        alt="Curso Desenvolvimento Web"
-                    >
-
-                    <span class="curso-tag">
-                        Iniciante
-                    </span>
-
-                </div>
-
-
-                <div class="curso-info">
-
-                    <span class="curso-codigo">
-                        Código 001
-                    </span>
-
-                    <h3>
-                        Desenvolvimento Web
-                    </h3>
-
-                    <span class="curso-carga">
-                        Em andamento
-                    </span>
-
-
-                    <div class="curso-acoes">
-
-                        <a
-                            class="btn-detalhes"
-                            href="pages/cursos/curso-web.html"
-                        >
-                            Realizar curso
-                        </a>
-
-                        <button
-                            class="btn-salvar btn-favorito"
-                            data-codigo="001"
-                            aria-label="Salvar curso"
-                            title="Salvar curso"
-                        >
-
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
+                            <img
+                                src="<?= htmlspecialchars($img_curso) ?>"
+                                alt="Curso <?= htmlspecialchars($curso["nome"]) ?>"
+                                onerror="this.src='assets/images/cursos/desenvolvimento_web.jpg'"
                             >
 
-                                <path
-                                    d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                                ></path>
+                            <span class="curso-tag">
+                                <?= htmlspecialchars($curso["nivel_nome"]) ?>
+                            </span>
 
-                            </svg>
+                        </div>
 
-                        </button>
+                        <div class="curso-info">
 
-                    </div>
+                            <span class="curso-codigo">
+                                Código <?= $cod_pad ?>
+                            </span>
 
+                            <h3>
+                                <?= htmlspecialchars($curso["nome"]) ?>
+                            </h3>
+
+                            <span class="curso-carga">
+                                <?= (int)$curso["duracao"] > 0 ? (int)$curso["duracao"] . " horas" : "Em andamento" ?>
+                            </span>
+
+                            <div class="curso-acoes">
+
+                                <a
+                                    class="btn-detalhes"
+                                    href="<?= htmlspecialchars($link_curso) ?>"
+                                >
+                                    Realizar curso
+                                </a>
+
+                                <button
+                                    class="btn-salvar btn-favorito"
+                                    data-codigo="<?= $cod_pad ?>"
+                                    aria-label="Salvar curso"
+                                    title="Salvar curso"
+                                >
+
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+
+                                        <path
+                                            d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+                                        ></path>
+
+                                    </svg>
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                <?php endforeach; ?>
+
+            <?php else: ?>
+
+                <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: #8892a8;">
+                    <p style="font-size: 1.15rem; font-weight: 600; color: #101c3d; margin-bottom: 8px;">
+                        Nenhum curso disponível no momento
+                    </p>
+                    <p style="font-size: 0.92rem;">
+                        Novos cursos estão sendo preparados e serão exibidos aqui em breve!
+                    </p>
                 </div>
 
-            </article>
-
-
-            <!-- CURSO 002 -->
-
-            <article class="curso-card">
-
-                <div class="curso-thumb">
-
-                    <img
-                        src="assets/images/cursos/backend.webp"
-                        alt="Curso Backend"
-                    >
-
-                    <span class="curso-tag">
-                        Intermediário
-                    </span>
-
-                </div>
-
-
-                <div class="curso-info">
-
-                    <span class="curso-codigo">
-                        Código 002
-                    </span>
-
-                    <h3>
-                        Desenvolvimento Backend
-                    </h3>
-
-                    <span class="curso-carga">
-                        Em andamento
-                    </span>
-
-
-                    <div class="curso-acoes">
-
-                        <a
-                            class="btn-detalhes"
-                            href="pages/cursos/curso-backend.html"
-                        >
-                            Realizar curso
-                        </a>
-
-                        <button
-                            class="btn-salvar btn-favorito"
-                            data-codigo="002"
-                            aria-label="Salvar curso"
-                            title="Salvar curso"
-                        >
-
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                            >
-
-                                <path
-                                    d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                                ></path>
-
-                            </svg>
-
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-
-            <!-- CURSO 003 -->
-
-            <article class="curso-card">
-
-                <div class="curso-thumb">
-
-                    <img
-                        src="assets/images/cursos/mobile.jpg"
-                        alt="Curso Mobile"
-                    >
-
-                    <span class="curso-tag">
-                        Iniciante
-                    </span>
-
-                </div>
-
-
-                <div class="curso-info">
-
-                    <span class="curso-codigo">
-                        Código 003
-                    </span>
-
-                    <h3>
-                        Desenvolvimento Mobile
-                    </h3>
-
-                    <span class="curso-carga">
-                        Em andamento
-                    </span>
-
-
-                    <div class="curso-acoes">
-
-                        <a
-                            class="btn-detalhes"
-                            href="pages/cursos/curso-mobile.html"
-                        >
-                            Realizar curso
-                        </a>
-
-                        <button
-                            class="btn-salvar btn-favorito"
-                            data-codigo="003"
-                            aria-label="Salvar curso"
-                            title="Salvar curso"
-                        >
-
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                            >
-
-                                <path
-                                    d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                                ></path>
-
-                            </svg>
-
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-
-            <!-- CURSO 004 -->
-
-            <article class="curso-card">
-
-                <div class="curso-thumb">
-
-                    <img
-                        src="assets/images/cursos/algoritmo.jpg"
-                        alt="Estrutura de Dados"
-                    >
-
-                    <span class="curso-tag">
-                        Avançado
-                    </span>
-
-                </div>
-
-
-                <div class="curso-info">
-
-                    <span class="curso-codigo">
-                        Código 004
-                    </span>
-
-                    <h3>
-                        Estrutura de Dados e Algoritmos
-                    </h3>
-
-                    <span class="curso-carga">
-                        Em andamento
-                    </span>
-
-
-                    <div class="curso-acoes">
-
-                        <a
-                            class="btn-detalhes"
-                            href="pages/cursos/curso-estrutura-dados.html"
-                        >
-                            Realizar curso
-                        </a>
-
-                        <button
-                            class="btn-salvar btn-favorito"
-                            data-codigo="004"
-                            aria-label="Salvar curso"
-                            title="Salvar curso"
-                        >
-
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                            >
-
-                                <path
-                                    d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                                ></path>
-
-                            </svg>
-
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-
-            <!-- CURSO 005 -->
-
-            <article class="curso-card">
-
-                <div class="curso-thumb">
-
-                    <img
-                        src="assets/images/cursos/ciberseguranca.webp"
-                        alt="Curso Cibersegurança"
-                    >
-
-                    <span class="curso-tag">
-                        Intermediário
-                    </span>
-
-                </div>
-
-
-                <div class="curso-info">
-
-                    <span class="curso-codigo">
-                        Código 005
-                    </span>
-
-                    <h3>
-                        Cibersegurança
-                    </h3>
-
-                    <span class="curso-carga">
-                        Em andamento
-                    </span>
-
-
-                    <div class="curso-acoes">
-
-                        <a
-                            class="btn-detalhes"
-                            href="pages/cursos/curso-ciberseguranca.html"
-                        >
-                            Realizar curso
-                        </a>
-
-                        <button
-                            class="btn-salvar btn-favorito"
-                            data-codigo="005"
-                            aria-label="Salvar curso"
-                            title="Salvar curso"
-                        >
-
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                            >
-
-                                <path
-                                    d="M19 21l-7-5-7 5V5a2 2 0 0 1 2 2z"
-                                ></path>
-
-                            </svg>
-
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </article>
+            <?php endif; ?>
 
         </section>
 
@@ -1017,7 +656,7 @@ session_start();
 
     <script src="js/busca-curso.js"></script>
 
-    <script src="js/favoritos.js"></script>
+    <script src="js/favoritos.js?v=20260913"></script>
 
 </body>
 

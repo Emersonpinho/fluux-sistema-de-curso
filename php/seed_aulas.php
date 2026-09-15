@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Auto-seeding para as tabelas aula e imagem_aula
  * Garante que existam aulas e imagens de apoio iniciais para os cursos.

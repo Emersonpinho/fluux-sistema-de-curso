@@ -13,7 +13,7 @@ if ($matricula <= 0) {
 
 // 1. Busca os dados do aluno
 $sql_aluno = "
-    SELECT a.matricula, a.nome, a.cpf, a.email, a.nivel_id, COALESCE(n.nome, 'Iniciante') AS nivel_nome
+    SELECT a.matricula, a.nome, a.cpf, a.email, a.nivel_id, a.foto, COALESCE(n.nome, 'Iniciante') AS nivel_nome
     FROM aluno a
     LEFT JOIN nivel n ON a.nivel_id = n.id
     WHERE a.matricula = $matricula
@@ -249,7 +249,7 @@ $sucesso = isset($_GET["sucesso"]) ? $_GET["sucesso"] : null;
         <!-- HERO DO PERFIL DO ALUNO -->
         <section class="perfil-card-hero">
             <div class="perfil-hero-info">
-                <div class="perfil-avatar-gigante"><?= $letra_aluno ?></div>
+                <div class="perfil-avatar-gigante"><?php if (!empty($aluno["foto"])): ?><img src="../<?= htmlspecialchars(ltrim($aluno["foto"], "/")) ?>" alt="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;"><?php else: ?><?= $letra_aluno ?><?php endif; ?></div>
                 <div class="perfil-hero-dados">
                     <h1><?= htmlspecialchars($aluno["nome"]) ?></h1>
                     <div class="perfil-hero-sub">
@@ -455,3 +455,4 @@ $sucesso = isset($_GET["sucesso"]) ? $_GET["sucesso"] : null;
 <?php
 mysqli_close($conexao);
 ?>
+

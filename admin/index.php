@@ -134,11 +134,11 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
             </div>
         </header>
 
-        <!-- CARDS DE ESTATÍSTICAS (KPIs) -->
+        <!-- CARDS DE ESTATÍSTICAS (KPIs) CLICÁVEIS -->
         <section class="stats-grid">
             
             <!-- Card Alunos -->
-            <div class="stat-card">
+            <a href="alunos.php" class="stat-card" title="Clique para ver todos os alunos cadastrados">
                 <div class="stat-icon-box stat-icon-alunos">
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -151,10 +151,10 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                     <span class="stat-label">Total de Alunos</span>
                     <span class="stat-number"><?= number_format($total_alunos, 0, ',', '.') ?></span>
                 </div>
-            </div>
+            </a>
 
             <!-- Card Cursos -->
-            <div class="stat-card">
+            <a href="cursos.php" class="stat-card" title="Clique para ver todos os cursos cadastrados">
                 <div class="stat-icon-box stat-icon-cursos">
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
@@ -165,10 +165,10 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                     <span class="stat-label">Cursos Cadastrados</span>
                     <span class="stat-number"><?= number_format($total_cursos, 0, ',', '.') ?></span>
                 </div>
-            </div>
+            </a>
 
             <!-- Card Aulas -->
-            <div class="stat-card">
+            <a href="cursos.php" class="stat-card" title="Clique para gerenciar aulas dos cursos">
                 <div class="stat-icon-box stat-icon-aulas">
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="23 7 16 12 23 17 23 7"></polygon>
@@ -179,10 +179,10 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                     <span class="stat-label">Total de Aulas</span>
                     <span class="stat-number"><?= number_format($total_aulas, 0, ',', '.') ?></span>
                 </div>
-            </div>
+            </a>
 
             <!-- Card Matrículas -->
-            <div class="stat-card">
+            <a href="alunos.php" class="stat-card" title="Clique para ver alunos e matrículas ativas">
                 <div class="stat-icon-box stat-icon-matriculas">
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -193,7 +193,7 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                     <span class="stat-label">Matrículas Ativas</span>
                     <span class="stat-number"><?= number_format($total_matriculas, 0, ',', '.') ?></span>
                 </div>
-            </div>
+            </a>
 
         </section>
 
@@ -228,9 +228,13 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                             <tbody>
                                 <?php if ($resultado_cursos && mysqli_num_rows($resultado_cursos) > 0): ?>
                                     <?php while ($curso = mysqli_fetch_assoc($resultado_cursos)): ?>
-                                        <tr>
+                                        <tr class="table-row-clickable" onclick="window.location.href='editar_curso.php?codigo=<?= $curso['codigo'] ?>'" title="Clique para editar este curso">
                                             <td><strong>#<?= str_pad($curso["codigo"], 3, '0', STR_PAD_LEFT) ?></strong></td>
-                                            <td><strong><?= htmlspecialchars($curso["nome"]) ?></strong></td>
+                                            <td>
+                                                <a href="editar_curso.php?codigo=<?= $curso['codigo'] ?>" class="link-linha-curso" style="color: inherit; text-decoration: none;">
+                                                    <strong><?= htmlspecialchars($curso["nome"]) ?></strong>
+                                                </a>
+                                            </td>
                                             <td><span class="badge-nivel"><?= htmlspecialchars($curso["nivel_nome"]) ?></span></td>
                                             <td><?= htmlspecialchars($curso["duracao"]) ?>h</td>
                                             <td>

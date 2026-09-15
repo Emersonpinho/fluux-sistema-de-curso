@@ -1,8 +1,9 @@
-﻿<?php
+<?php
 session_start();
 
 require_once "../php/conexao.php";
 require_once "../php/seed_aulas.php";
+require_once "../php/seed_comentarios.php";
 
 /** @var mysqli $conexao */
 
@@ -29,13 +30,23 @@ $matricula_aluno = $esta_logado ? (int)$_SESSION["usuario_id"] : null;
 $nome_usuario = isset($_SESSION["usuario_nome"]) ? $_SESSION["usuario_nome"] : "";
 
 // Verifica se o aluno está matriculado no curso (administradores têm acesso livre)
+// Se o aluno já estiver logado e ainda não matriculado, o sistema realiza a matrícula automática ao entrar na aula!
 $matriculado = false;
+$recem_matriculado = false;
+
 if ($tipo_usuario === "adm") {
     $matriculado = true;
-} else if ($esta_logado) {
+} else if ($esta_logado && $matricula_aluno) {
     $chk_mat = mysqli_query($conexao, "SELECT 1 FROM matricula_curso WHERE aluno_matricula = $matricula_aluno AND curso_codigo = $curso_id");
     if ($chk_mat && mysqli_num_rows($chk_mat) > 0) {
         $matriculado = true;
+    } else if ($tipo_usuario === "aluno") {
+        // Matrícula automática imediata ao acessar a aula do curso
+        $ins = mysqli_query($conexao, "INSERT IGNORE INTO matricula_curso (aluno_matricula, curso_codigo) VALUES ($matricula_aluno, $curso_id)");
+        if ($ins) {
+            $matriculado = true;
+            $recem_matriculado = true;
+        }
     }
 }
 
@@ -109,6 +120,7 @@ $codigo_pad = str_pad($curso["codigo"], 3, "0", STR_PAD_LEFT);
     <title><?= $aula_atual ? htmlspecialchars($aula_atual["titulo"]) : "Aula" ?> - Fluux</title>
 
     <link rel="stylesheet" href="../css/aula-comum.css">
+    <link rel="stylesheet" href="../css/navbar.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
@@ -117,35 +129,51 @@ $codigo_pad = str_pad($curso["codigo"], 3, "0", STR_PAD_LEFT);
 <body>
 
     <!-- NAVBAR -->
-    <div class="navbar">
-        <div class="topbar">
-            <a class="logo" href="../index.php">
-                <img src="../assets/images/logos/logo fluux BRANCA.png" alt="Fluux" class="logo-img">
-            </a>
+    <?php 
+    $navbar_root = "../"; 
+    require_once __DIR__ . "/../php/navbar.php"; 
+    ?>
 
-            <nav class="nav-links">
-                <a href="../index.php">Cursos</a>
-                <a href="../pages/salvos.html">Salvos</a>
-                <a href="../pages/sobre.html">Sobre</a>
-                <a href="../pages/contato.html">Contato</a>
-            </nav>
-
-            <nav class="topbar-actions">
-                <?php if ($esta_logado): ?>
-                    <a href="../perfil/perfil.php" style="color: #c6ff5c; font-weight: 600;">
-                        👤 <?= htmlspecialchars($nome_usuario) ?>
-                    </a>
-                    <a href="../php/logout.php">Sair</a>
-                <?php else: ?>
-                    <a href="../pages/login.php">Entrar</a>
-                    <a href="../pages/cadastro.html">Cadastrar</a>
-                <?php endif; ?>
-            </nav>
+    <?php if (!empty($recem_matriculado)): ?>
+        <!-- POP-UP MODAL: VOCÊ SE MATRICULOU NO CURSO -->
+        <div id="popupMatricula" class="popup-matricula-overlay" role="dialog" aria-modal="true" aria-labelledby="popupTitulo">
+            <div class="popup-matricula-card">
+                <button class="popup-matricula-fechar" onclick="fecharPopupMatricula()" aria-label="Fechar">&times;</button>
+                <div class="popup-matricula-icone-wrapper">
+                    <div class="popup-matricula-icone">🎓</div>
+                    <div class="popup-matricula-confetes">✨</div>
+                </div>
+                <span class="popup-matricula-badge">Matrícula Automática</span>
+                <h2 id="popupTitulo" class="popup-matricula-titulo">Você se matriculou no curso!</h2>
+                <p class="popup-matricula-texto">
+                    Sua matrícula no curso <strong><?= htmlspecialchars($curso["nome"]) ?></strong> foi realizada automaticamente com sucesso. Aproveite suas aulas!
+                </p>
+                <div class="popup-matricula-acoes">
+                    <button class="popup-matricula-btn" onclick="fecharPopupMatricula()">
+                        Começar a Estudar Agora 🚀
+                    </button>
+                </div>
+            </div>
         </div>
-    </div>
+        <script>
+            function fecharPopupMatricula() {
+                var popup = document.getElementById('popupMatricula');
+                if (popup) {
+                    popup.classList.add('oculto');
+                    setTimeout(function() {
+                        popup.remove();
+                    }, 300);
+                }
+            }
+            // Fecha automaticamente após 6 segundos caso o aluno já comece a assistir
+            setTimeout(function() {
+                fecharPopupMatricula();
+            }, 6000);
+        </script>
+    <?php endif; ?>
 
     <?php if (!$matriculado): ?>
-        <!-- BLOQUEIO DE ACESSO: ALUNO NÃO MATRICULADO -->
+        <!-- BLOQUEIO DE ACESSO: VISITANTE NÃO LOGADO -->
         <header class="aula-hero">
             <div class="hero-content">
                 <a class="voltar-curso" href="../index.php">← Voltar para todos os cursos</a>
@@ -158,21 +186,18 @@ $codigo_pad = str_pad($curso["codigo"], 3, "0", STR_PAD_LEFT);
             <div class="player-card" style="padding: 60px 30px; text-align: center; max-width: 680px; margin: 40px auto;">
                 <div style="font-size: 3.5rem; margin-bottom: 16px;">🔒</div>
                 <h2 style="font-family: 'Sora', sans-serif; font-size: 1.5rem; color: #101c3d; margin-bottom: 12px;">
-                    Matrícula necessária para assistir às aulas
+                    Faça login para assistir às aulas
                 </h2>
                 <p style="color: #64748b; font-size: 0.95rem; line-height: 1.6; margin-bottom: 25px;">
-                    Você precisa estar matriculado no curso <strong><?= htmlspecialchars($curso["nome"]) ?></strong> para acessar o conteúdo em vídeo e os materiais de apoio.
+                    Para acessar o conteúdo em vídeo e os materiais do curso <strong><?= htmlspecialchars($curso["nome"]) ?></strong>, entre com a sua conta. A matrícula é 100% gratuita e realizada automaticamente ao acessar!
                 </p>
                 <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;">
-                    <?php if ($esta_logado): ?>
-                        <button class="btn-matricular btn-primario" data-codigo="<?= $codigo_pad ?>" style="cursor: pointer; padding: 12px 28px; background: #c6ff5c; color: #101c3d; border-radius: 999px; font-weight: 700; border: 0;">
-                            Matricular-se gratuitamente
-                        </button>
-                    <?php else: ?>
-                        <a href="../pages/login.php" class="btn-primario" style="padding: 12px 28px; background: #c6ff5c; color: #101c3d; border-radius: 999px; font-weight: 700;">
-                            Fazer Login para Entrar
-                        </a>
-                    <?php endif; ?>
+                    <a href="../pages/login.php" class="btn-primario" style="padding: 12px 28px; background: #c6ff5c; color: #101c3d; border-radius: 999px; font-weight: 700;">
+                        Fazer Login para Entrar
+                    </a>
+                    <a href="../pages/cadastro.php" style="display: inline-flex; align-items: center; padding: 12px 22px; background: #101c3d; color: #c6ff5c; border-radius: 999px; font-weight: 600;">
+                        Cadastre-se Grátis
+                    </a>
                     <a href="../index.php" style="display: inline-flex; align-items: center; padding: 12px 22px; background: #f1f5f9; color: #334155; border-radius: 999px; font-weight: 600;">
                         Ver outros cursos
                     </a>
@@ -263,6 +288,74 @@ $codigo_pad = str_pad($curso["codigo"], 3, "0", STR_PAD_LEFT);
                             </div>
                         </section>
                     <?php endif; ?>
+
+                    <!-- SEÇÃO DE COMENTÁRIOS DA AULA -->
+                    <section class="secao comentarios-secao" id="comentarios">
+                        <h2>Comentários da aula</h2>
+
+                        <?php if (isset($_GET["msg"])): ?>
+                            <?php if ($_GET["msg"] === "comentario_enviado"): ?>
+                                <div class="comentario-alerta comentario-alerta-sucesso">Comentário publicado com sucesso!</div>
+                            <?php elseif ($_GET["msg"] === "comentario_vazio"): ?>
+                                <div class="comentario-alerta comentario-alerta-erro">Escreva um comentário antes de enviar.</div>
+                            <?php elseif ($_GET["msg"] === "erro_comentario"): ?>
+                                <div class="comentario-alerta comentario-alerta-erro">Não foi possível publicar o comentário. Tente novamente.</div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+
+                        <?php if ($esta_logado && $tipo_usuario === "aluno"): ?>
+                            <form class="comentario-form" action="../php/comentar_aula.php" method="post">
+                                <input type="hidden" name="aula_id" value="<?= (int)$aula_atual["id"] ?>">
+                                <input type="hidden" name="curso_id" value="<?= (int)$curso_id ?>">
+                                <textarea name="comentario" placeholder="Compartilhe sua opinião sobre esta aula..." maxlength="500" required></textarea>
+                                <button type="submit">Enviar comentário</button>
+                            </form>
+                        <?php else: ?>
+                            <p class="comentario-login">
+                                Faça <a href="../pages/login.php">login</a> para deixar um comentário nesta aula.
+                            </p>
+                        <?php endif; ?>
+
+                        <?php
+                        $cur_aula_id = (int)$aula_atual["id"];
+                        $sql_comentarios = "
+                            SELECT cm.id, cm.comentario, cm.data_criacao, a.nome, a.foto
+                            FROM comentario_aula cm
+                            INNER JOIN aluno a ON a.matricula = cm.aluno_matricula
+                            WHERE cm.aula_id = $cur_aula_id
+                            ORDER BY cm.data_criacao DESC, cm.id DESC
+                        ";
+                        $res_comentarios = mysqli_query($conexao, $sql_comentarios);
+                        $total_comentarios = ($res_comentarios) ? mysqli_num_rows($res_comentarios) : 0;
+                        ?>
+
+                        <span class="comentario-contador"><?= $total_comentarios ?> <?= $total_comentarios === 1 ? "comentário" : "comentários" ?></span>
+
+                        <div class="comentario-lista">
+                            <?php if ($res_comentarios && $total_comentarios > 0): ?>
+                                <?php while ($com = mysqli_fetch_assoc($res_comentarios)): ?>
+                                    <article class="comentario-item">
+                                        <div class="comentario-avatar">
+                                            <?php if (!empty($com["foto"])): ?>
+                                                <img src="../<?= htmlspecialchars(ltrim($com["foto"], "/")) ?>" alt="<?= htmlspecialchars($com["nome"]) ?>">
+                                            <?php else: ?>
+                                                <?= htmlspecialchars(strtoupper(substr($com["nome"], 0, 1))) ?>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="comentario-corpo">
+                                            <div class="comentario-cabecalho">
+                                                <strong><?= htmlspecialchars($com["nome"]) ?></strong>
+                                                <span><?= date("d/m/Y H:i", strtotime($com["data_criacao"])) ?></span>
+                                            </div>
+                                            <p><?= nl2br(htmlspecialchars($com["comentario"])) ?></p>
+                                        </div>
+                                    </article>
+                                <?php endwhile; ?>
+                            <?php else: ?>
+                                <p class="comentario-vazio">Nenhum comentário ainda. Seja o primeiro a comentar!</p>
+                            <?php endif; ?>
+                        </div>
+                    </section>
 
                     <!-- BOTÕES DE NAVEGAÇÃO ENTRE AULAS -->
                     <div class="navegacao-aula">

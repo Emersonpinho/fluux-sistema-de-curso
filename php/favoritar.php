@@ -42,10 +42,49 @@ if ($metodo === 'GET') {
         $lista = array_values($_SESSION['favoritos']);
     }
 
+    // Carrega todos os cursos cadastrados para suporte a cursos dinâmicos
+    $banco_cursos = array();
+    if ($conexao) {
+        $sql_todos = "SELECT c.codigo, c.nome, c.url_imagem, COALESCE(n.nome, 'Iniciante') AS nivel_nome FROM curso c LEFT JOIN nivel n ON c.nivel_id = n.id WHERE c.status = 'ativo' ORDER BY c.codigo ASC";
+        $res_todos = mysqli_query($conexao, $sql_todos);
+        if ($res_todos) {
+            $imagens_padrao = array(
+                1 => "assets/images/cursos/web.webp",
+                2 => "assets/images/cursos/backend.webp",
+                3 => "assets/images/cursos/mobile.jpg",
+                4 => "assets/images/cursos/algoritmo.jpg",
+                5 => "assets/images/cursos/ciberseguranca.webp"
+            );
+            $links_padrao = array(
+                1 => "pages/cursos/curso-web.html",
+                2 => "pages/cursos/curso-backend.html",
+                3 => "pages/cursos/curso-mobile.html",
+                4 => "pages/cursos/curso-estrutura-dados.html",
+                5 => "pages/cursos/curso-ciberseguranca.html"
+            );
+
+            while ($c = mysqli_fetch_assoc($res_todos)) {
+                $cd_num = (int)$c["codigo"];
+                $cd_pad = str_pad($cd_num, 3, "0", STR_PAD_LEFT);
+                $img = !empty($c["url_imagem"]) ? $c["url_imagem"] : (isset($imagens_padrao[$cd_num]) ? $imagens_padrao[$cd_num] : "assets/images/cursos/desenvolvimento_web.jpg");
+                $link = isset($links_padrao[$cd_num]) ? $links_padrao[$cd_num] : "pages/curso.php?id=" . $cd_num;
+
+                $banco_cursos[$cd_pad] = array(
+                    "codigo" => $cd_pad,
+                    "titulo" => $c["nome"],
+                    "tag"    => $c["nivel_nome"],
+                    "imagem" => $img,
+                    "link"   => $link
+                );
+            }
+        }
+    }
+
     echo json_encode(array(
         'success' => true,
         'logado' => $esta_logado,
-        'favoritos' => $lista
+        'favoritos' => $lista,
+        'cursos' => $banco_cursos
     ));
     exit;
 }
