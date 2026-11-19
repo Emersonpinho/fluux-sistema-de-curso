@@ -5,7 +5,6 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once "php/conexao.php";
-require_once "php/seed_cursos.php";
 
 /** @var mysqli $conexao */
 

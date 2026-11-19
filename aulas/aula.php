@@ -2,8 +2,6 @@
 session_start();
 
 require_once "../php/conexao.php";
-require_once "../php/seed_aulas.php";
-require_once "../php/seed_comentarios.php";
 
 /** @var mysqli $conexao */
 

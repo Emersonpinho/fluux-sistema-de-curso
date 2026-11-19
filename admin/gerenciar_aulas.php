@@ -1,7 +1,6 @@
 <?php
 require_once "../php/verifica_adm.php";
 require_once "../php/conexao.php";
-require_once "../php/seed_aulas.php";
 
 /** @var mysqli $conexao */
 
