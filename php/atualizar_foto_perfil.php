@@ -7,8 +7,7 @@ if (!isset($_SESSION["usuario_id"])) {
 }
 
 require_once "conexao.php";
-/** @var mysqli $conexao */
-
+/** @var mysqli $conexao */call
 $matricula = (int)$_SESSION["usuario_id"];
 
 // 1. AÇÃO DE REMOVER FOTO
