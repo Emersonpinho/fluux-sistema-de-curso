@@ -117,26 +117,18 @@ if (isset($_FILES["imagem"]) && $_FILES["imagem"]["error"] !== UPLOAD_ERR_NO_FIL
 }
 
 /* =====================================================
-   ATUALIZA O REGISTRO DO CURSO NO BANCO DE DADOS
+   ATUALIZA O CURSO PELO PROCEDIMENTO DO MYSQL
 ===================================================== */
-
-$nome_esc       = mysqli_real_escape_string($conexao, $nome);
-$status_esc     = mysqli_real_escape_string($conexao, $status);
-$ementa_esc     = mysqli_real_escape_string($conexao, $ementa);
-$url_imagem_esc = mysqli_real_escape_string($conexao, $url_imagem_final);
-
-$sql_update = "
-    UPDATE curso
-    SET nome       = '$nome_esc',
-        status     = '$status_esc',
-        ementa     = '$ementa_esc',
-        nivel_id   = $nivel_id,
-        duracao    = $duracao,
-        url_imagem = '$url_imagem_esc'
-    WHERE codigo   = $codigo
-";
-
-$resultado = mysqli_query($conexao, $sql_update);
+$stmt = mysqli_prepare($conexao, "CALL sp_editar_curso(?, ?, ?, ?, ?, ?, ?)");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "isssiis", $codigo, $nome, $status, $ementa, $nivel_id, $duracao, $url_imagem_final);
+    $resultado = mysqli_stmt_execute($stmt);
+    $erro_msg = mysqli_stmt_error($stmt);
+    mysqli_stmt_close($stmt);
+} else {
+    $resultado = false;
+    $erro_msg = mysqli_error($conexao);
+}
 
 if ($resultado) {
     // Se substituiu a imagem e a anterior ficava na pasta uploads/cursos, remove o arquivo antigo
@@ -155,7 +147,6 @@ if ($resultado) {
     if ($nova_imagem_salva && file_exists($nova_imagem_salva)) {
         @unlink($nova_imagem_salva);
     }
-    $erro_msg = mysqli_error($conexao);
     mysqli_close($conexao);
     redirecionarErroEdicao($codigo, "sql", "Erro ao gravar as alterações no banco de dados: " . $erro_msg);
 }

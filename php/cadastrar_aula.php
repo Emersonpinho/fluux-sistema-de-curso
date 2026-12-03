@@ -20,27 +20,21 @@ if ($curso_id <= 0 || empty($titulo)) {
     exit;
 }
 
-$titulo_esc    = mysqli_real_escape_string($conexao, $titulo);
-$descricao_esc = mysqli_real_escape_string($conexao, $descricao);
-$url_esc       = mysqli_real_escape_string($conexao, $url);
+$stmt = mysqli_prepare($conexao, "CALL sp_cadastrar_aula(?, ?, ?, ?, ?)");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "issss", $curso_id, $titulo, $descricao, $url, $url_imagem);
+    $resultado = mysqli_stmt_execute($stmt);
+    $erro = mysqli_stmt_error($stmt);
+    mysqli_stmt_close($stmt);
+} else {
+    $resultado = false;
+    $erro = mysqli_error($conexao);
+}
 
-// Insere a aula na tabela aula
-$sql_aula = "INSERT INTO aula (curso_id, titulo, descricao, url) VALUES ($curso_id, '$titulo_esc', '$descricao_esc', '$url_esc')";
-$res_aula = mysqli_query($conexao, $sql_aula);
-
-if ($res_aula) {
-    $aula_id = mysqli_insert_id($conexao);
-
-    // Se informou imagem de apoio, insere na tabela imagem_aula
-    if (!empty($url_imagem)) {
-        $img_esc = mysqli_real_escape_string($conexao, $url_imagem);
-        mysqli_query($conexao, "INSERT INTO imagem_aula (aula_id, url_imagem) VALUES ($aula_id, '$img_esc')");
-    }
-
+if ($resultado) {
     header("Location: ../admin/gerenciar_aulas.php?curso_id=$curso_id&sucesso=cadastrada");
     exit;
 } else {
-    $erro = urlencode(mysqli_error($conexao));
-    header("Location: ../admin/gerenciar_aulas.php?curso_id=$curso_id&erro=$erro");
+    header("Location: ../admin/gerenciar_aulas.php?curso_id=$curso_id&erro=" . urlencode($erro));
     exit;
 }

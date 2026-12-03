@@ -8,24 +8,31 @@ $curso_id = isset($_GET["curso_id"]) ? (int)$_GET["curso_id"] : 1;
 $sucesso  = isset($_GET["sucesso"]) ? $_GET["sucesso"] : null;
 $erro     = isset($_GET["erro"]) ? $_GET["erro"] : null;
 
-// Busca informações do curso pela view criada no MySQL.
-$sql_c = "SELECT codigo, nome, duracao FROM vw_cursos WHERE codigo = $curso_id";
+// Busca o curso diretamente para que a tela não dependa das views.
+$sql_c = "SELECT codigo, nome, duracao FROM curso WHERE codigo = $curso_id";
 $res_c = mysqli_query($conexao, $sql_c);
-$curso = ($res_c && mysqli_num_rows($res_c) > 0) ? mysqli_fetch_assoc($res_c) : null;
+if (!$res_c) {
+    die("Erro ao consultar o curso: " . mysqli_error($conexao));
+}
+$curso = mysqli_num_rows($res_c) > 0 ? mysqli_fetch_assoc($res_c) : null;
 
 if (!$curso) {
     header("Location: cursos.php");
     exit;
 }
 
-// Busca aulas e quantidade de imagens pela view criada no MySQL.
+// Busca as aulas e conta as imagens de apoio de cada uma.
 $sql_a = "
-    SELECT id, titulo, descricao, url, total_imagens
-    FROM vw_aulas
-    WHERE curso_id = $curso_id
-    ORDER BY id ASC
+    SELECT a.id, a.titulo, a.descricao, a.url,
+           (SELECT COUNT(*) FROM imagem_aula ia WHERE ia.aula_id = a.id) AS total_imagens
+    FROM aula a
+    WHERE a.curso_id = $curso_id
+    ORDER BY a.id ASC
 ";
 $res_a = mysqli_query($conexao, $sql_a);
+if (!$res_a) {
+    die("Erro ao listar as aulas: " . mysqli_error($conexao));
+}
 
 $nome_adm = isset($_SESSION["usuario_nome"]) ? $_SESSION["usuario_nome"] : "Administrador";
 $id_adm = isset($_SESSION["usuario_id"]) ? $_SESSION["usuario_id"] : "ADM";
@@ -167,7 +174,7 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
             </div>
         <?php elseif ($sucesso === "excluida"): ?>
             <div style="background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 12px 18px; border-radius: 10px; margin-bottom: 20px;">
-                ✓ Aula e imagens associadas removidas com sucesso.
+                ✓ Aula, imagens e comentários associados removidos com sucesso.
             </div>
         <?php endif; ?>
 

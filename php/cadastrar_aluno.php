@@ -86,17 +86,18 @@ if (isset($_FILES["foto"]) && $_FILES["foto"]["error"] !== UPLOAD_ERR_NO_FILE) {
 mysqli_query($conexao, "INSERT IGNORE INTO nivel (id, nome) VALUES (1, 'Iniciante'), (2, 'Intermediário'), (3, 'Avançado')");
 
 /* =====================================================
-   INSERE O ALUNO NO BANCO COM A FOTO
+   CADASTRA O ALUNO PELO PROCEDIMENTO DO MYSQL
 ===================================================== */
-$nome_escapado = mysqli_real_escape_string($conexao, $nome);
-$email_escapado = mysqli_real_escape_string($conexao, $email);
-$senha_escapada = mysqli_real_escape_string($conexao, $senha);
-$foto_sql = ($foto_caminho_bd !== null) ? "'" . mysqli_real_escape_string($conexao, $foto_caminho_bd) . "'" : "NULL";
-
-$sql = "INSERT INTO aluno (nome, cpf, email, senha, nivel_id, foto) 
-        VALUES ('$nome_escapado', '$cpf', '$email_escapado', '$senha_escapada', $nivel_id, $foto_sql)";
-
-$resultado = mysqli_query($conexao, $sql);
+$stmt = mysqli_prepare($conexao, "CALL sp_cadastrar_aluno(?, ?, ?, ?, ?, ?)");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "ssssis", $nome, $cpf, $email, $senha, $nivel_id, $foto_caminho_bd);
+    $resultado = mysqli_stmt_execute($stmt);
+    $erro_cod = mysqli_stmt_errno($stmt);
+    mysqli_stmt_close($stmt);
+} else {
+    $resultado = false;
+    $erro_cod = mysqli_errno($conexao);
+}
 
 if ($resultado) {
     mysqli_close($conexao);
@@ -107,7 +108,6 @@ if ($resultado) {
     if ($foto_caminho_bd !== null && file_exists(__DIR__ . "/../" . $foto_caminho_bd)) {
         @unlink(__DIR__ . "/../" . $foto_caminho_bd);
     }
-    $erro_cod = mysqli_errno($conexao);
     mysqli_close($conexao);
     if ($erro_cod == 1062) {
         header("Location: ../pages/cadastro.php?erro=duplicado");

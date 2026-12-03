@@ -27,12 +27,14 @@ if ($comentario === "" || mb_strlen($comentario) > 500) {
     exit;
 }
 
-$comentario_esc = mysqli_real_escape_string($conexao, $comentario);
-
-$sql = "INSERT INTO comentario_aula (aula_id, aluno_matricula, comentario)
-        VALUES ($aula_id, $matricula, '$comentario_esc')";
-
-$ok = mysqli_query($conexao, $sql);
+$stmt = mysqli_prepare($conexao, "CALL sp_comentar_aula(?, ?, ?)");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "iis", $aula_id, $matricula, $comentario);
+    $ok = mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
+} else {
+    $ok = false;
+}
 
 if ($ok) {
     header("Location: ../aulas/aula.php?curso_id=$curso_id&aula_id=$aula_id&msg=comentario_enviado#comentarios");

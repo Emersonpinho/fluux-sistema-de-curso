@@ -40,25 +40,25 @@ if ($check_res && mysqli_num_rows($check_res) > 0) {
 }
 
 /* =====================================================
-   INSERE O ALUNO NO BANCO
+   CADASTRA O ALUNO PELO PROCEDIMENTO DO MYSQL
 ===================================================== */
-$nome_esc  = mysqli_real_escape_string($conexao, $nome);
-$senha_esc = mysqli_real_escape_string($conexao, $senha);
-
-$sql = "
-    INSERT INTO aluno (nome, cpf, email, senha, nivel_id)
-    VALUES ('$nome_esc', '$cpf_esc', '$email_esc', '$senha_esc', $nivel_id)
-";
-
-$resultado = mysqli_query($conexao, $sql);
+$foto = null;
+$stmt = mysqli_prepare($conexao, "CALL sp_cadastrar_aluno(?, ?, ?, ?, ?, ?)");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "ssssis", $nome, $cpf, $email, $senha, $nivel_id, $foto);
+    $resultado = mysqli_stmt_execute($stmt);
+    $erro_msg = mysqli_stmt_error($stmt);
+    mysqli_stmt_close($stmt);
+} else {
+    $resultado = false;
+    $erro_msg = mysqli_error($conexao);
+}
 
 if ($resultado) {
-    $nova_matricula = mysqli_insert_id($conexao);
     mysqli_close($conexao);
     header("Location: ../admin/alunos.php?sucesso=cadastrado");
     exit;
 } else {
-    $erro_msg = mysqli_error($conexao);
     mysqli_close($conexao);
     header("Location: ../admin/adicionar_aluno.php?erro=sql&msg=" . urlencode($erro_msg));
     exit;

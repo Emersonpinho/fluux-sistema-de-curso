@@ -12,11 +12,20 @@ if ($aula_id <= 0) {
     exit;
 }
 
-// 1. Remove primeiro as imagens de apoio da tabela imagem_aula (chave estrangeira)
-mysqli_query($conexao, "DELETE FROM imagem_aula WHERE aula_id = $aula_id");
+$stmt = mysqli_prepare($conexao, "CALL sp_excluir_aula(?)");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "i", $aula_id);
+    $resultado = mysqli_stmt_execute($stmt);
+    $erro = mysqli_stmt_error($stmt);
+    mysqli_stmt_close($stmt);
+} else {
+    $resultado = false;
+    $erro = mysqli_error($conexao);
+}
 
-// 2. Remove a aula da tabela aula
-mysqli_query($conexao, "DELETE FROM aula WHERE id = $aula_id");
-
-header("Location: ../admin/gerenciar_aulas.php?curso_id=$curso_id&sucesso=excluida");
+if ($resultado) {
+    header("Location: ../admin/gerenciar_aulas.php?curso_id=$curso_id&sucesso=excluida");
+} else {
+    header("Location: ../admin/gerenciar_aulas.php?curso_id=$curso_id&erro=" . urlencode($erro));
+}
 exit;

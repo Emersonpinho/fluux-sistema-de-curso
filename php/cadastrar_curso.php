@@ -130,20 +130,18 @@ if ($checa_coluna && mysqli_num_rows($checa_coluna) === 0) {
 }
 
 /* =====================================================
-   INSERE O CURSO NO BANCO DE DADOS
+   CADASTRA O CURSO PELO PROCEDIMENTO DO MYSQL
 ===================================================== */
-
-$nome_esc       = mysqli_real_escape_string($conexao, $nome);
-$status_esc     = mysqli_real_escape_string($conexao, $status);
-$ementa_esc     = mysqli_real_escape_string($conexao, $ementa);
-$url_imagem_esc = mysqli_real_escape_string($conexao, $url_imagem_bd);
-
-$sql = "
-    INSERT INTO curso (adm_id, nome, status, ementa, nivel_id, duracao, url_imagem)
-    VALUES ('$adm_id_esc', '$nome_esc', '$status_esc', '$ementa_esc', $nivel_id, $duracao, '$url_imagem_esc')
-";
-
-$resultado = mysqli_query($conexao, $sql);
+$stmt = mysqli_prepare($conexao, "CALL sp_cadastrar_curso(?, ?, ?, ?, ?, ?, ?)");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "ssssiis", $adm_id, $nome, $status, $ementa, $nivel_id, $duracao, $url_imagem_bd);
+    $resultado = mysqli_stmt_execute($stmt);
+    $erro_msg = mysqli_stmt_error($stmt);
+    mysqli_stmt_close($stmt);
+} else {
+    $resultado = false;
+    $erro_msg = mysqli_error($conexao);
+}
 
 if ($resultado) {
     mysqli_close($conexao);
@@ -154,7 +152,6 @@ if ($resultado) {
     if (file_exists($caminho_final)) {
         @unlink($caminho_final);
     }
-    $erro_msg = mysqli_error($conexao);
     mysqli_close($conexao);
     redirecionarComErro("sql", "Erro ao gravar informações no banco de dados: " . $erro_msg, $nome, $nivel_id, $duracao, $status, $ementa);
 }

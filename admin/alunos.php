@@ -370,7 +370,7 @@ function formatarCPF($cpf) {
             </div>
             <h3>Excluir Aluno</h3>
             <p>Tem certeza que deseja excluir o aluno <strong id="modal-nome-aluno"></strong>?</p>
-            <span class="modal-aviso">⚠️ Esta ação é irreversível e removerá todas as matrículas e cursos salvos vinculados a este aluno.</span>
+            <span class="modal-aviso">⚠️ Esta ação é irreversível e removerá matrículas, cursos salvos e comentários deste aluno.</span>
             <div class="modal-botoes">
                 <button type="button" class="btn-modal-cancelar" onclick="fecharModalExcluir()">Cancelar</button>
                 <a href="#" id="modal-link-confirmar" class="btn-modal-confirmar">Sim, Excluir</a>

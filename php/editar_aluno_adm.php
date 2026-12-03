@@ -36,35 +36,24 @@ if ($check_res && mysqli_num_rows($check_res) > 0) {
 }
 
 /* =====================================================
-   ATUALIZA OS DADOS DO ALUNO
+   ATUALIZA OS DADOS DO ALUNO PELO PROCEDIMENTO DO MYSQL
 ===================================================== */
-$nome_esc = mysqli_real_escape_string($conexao, $nome);
-
-if (!empty($senha)) {
-    // Se digitou uma nova senha, atualiza a senha também
-    $senha_esc = mysqli_real_escape_string($conexao, $senha);
-    $sql = "
-        UPDATE aluno 
-        SET nome = '$nome_esc', cpf = '$cpf_esc', email = '$email_esc', senha = '$senha_esc', nivel_id = $nivel_id
-        WHERE matricula = $matricula
-    ";
+$stmt = mysqli_prepare($conexao, "CALL sp_editar_aluno(?, ?, ?, ?, ?, ?)");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "issssi", $matricula, $nome, $cpf, $email, $senha, $nivel_id);
+    $resultado = mysqli_stmt_execute($stmt);
+    $erro_msg = mysqli_stmt_error($stmt);
+    mysqli_stmt_close($stmt);
 } else {
-    // Mantém a senha atual
-    $sql = "
-        UPDATE aluno 
-        SET nome = '$nome_esc', cpf = '$cpf_esc', email = '$email_esc', nivel_id = $nivel_id
-        WHERE matricula = $matricula
-    ";
+    $resultado = false;
+    $erro_msg = mysqli_error($conexao);
 }
-
-$resultado = mysqli_query($conexao, $sql);
 
 if ($resultado) {
     mysqli_close($conexao);
     header("Location: ../admin/detalhes_aluno.php?matricula=$matricula&sucesso=editado");
     exit;
 } else {
-    $erro_msg = mysqli_error($conexao);
     mysqli_close($conexao);
     header("Location: ../admin/editar_aluno.php?matricula=$matricula&erro=sql&msg=" . urlencode($erro_msg));
     exit;

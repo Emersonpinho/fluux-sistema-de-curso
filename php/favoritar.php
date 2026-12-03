@@ -115,21 +115,37 @@ if ($metodo === 'POST') {
     $mensagem = '';
 
     if ($esta_logado && $conexao) {
-        // Verifica se já está salvo no banco
-        $sql_check = "SELECT 1 FROM curso_salvo WHERE aluno_matricula = $matricula AND curso_codigo = $codigo_int";
-        $check = mysqli_query($conexao, $sql_check);
-
-        if ($check && mysqli_num_rows($check) > 0) {
-            // Já está salvo -> Remove
-            mysqli_query($conexao, "DELETE FROM curso_salvo WHERE aluno_matricula = $matricula AND curso_codigo = $codigo_int");
-            $favoritado = false;
-            $mensagem = 'Curso removido dos salvos!';
+        // Alterna o favorito pelo procedimento do MySQL.
+        $stmt = mysqli_prepare($conexao, "CALL sp_alternar_curso_salvo(?, ?, @curso_salvo)");
+        if ($stmt) {
+            mysqli_stmt_bind_param($stmt, "ii", $matricula, $codigo_int);
+            $resultado = mysqli_stmt_execute($stmt);
+            $erro = mysqli_stmt_error($stmt);
+            mysqli_stmt_close($stmt);
         } else {
-            // Não está salvo -> Insere
-            mysqli_query($conexao, "INSERT IGNORE INTO curso_salvo (aluno_matricula, curso_codigo) VALUES ($matricula, $codigo_int)");
-            $favoritado = true;
-            $mensagem = 'Curso salvo com sucesso!';
+            $resultado = false;
+            $erro = mysqli_error($conexao);
         }
+
+        if (!$resultado) {
+            echo json_encode(array(
+                'success' => false,
+                'message' => 'Erro ao atualizar curso salvo: ' . $erro
+            ));
+            exit;
+        }
+
+        $res_estado = mysqli_query($conexao, "SELECT @curso_salvo AS salvo");
+        if (!$res_estado) {
+            echo json_encode(array(
+                'success' => false,
+                'message' => 'Erro ao consultar o estado do curso salvo: ' . mysqli_error($conexao)
+            ));
+            exit;
+        }
+        $estado = mysqli_fetch_assoc($res_estado);
+        $favoritado = isset($estado["salvo"]) && (int)$estado["salvo"] === 1;
+        $mensagem = $favoritado ? 'Curso salvo com sucesso!' : 'Curso removido dos salvos!';
 
         // Atualiza a lista atual do banco
         $sql_todos = "SELECT curso_codigo FROM curso_salvo WHERE aluno_matricula = $matricula";

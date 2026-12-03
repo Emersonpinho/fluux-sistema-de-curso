@@ -83,7 +83,24 @@ if ($metodo === 'POST') {
 
     if ($acao === 'cancelar') {
         // Cancela a matrícula
-        mysqli_query($conexao, "DELETE FROM matricula_curso WHERE aluno_matricula = $matricula AND curso_codigo = $codigo_int");
+        $stmt = mysqli_prepare($conexao, "CALL sp_cancelar_matricula(?, ?)");
+        if ($stmt) {
+            mysqli_stmt_bind_param($stmt, "ii", $matricula, $codigo_int);
+            $resultado = mysqli_stmt_execute($stmt);
+            $erro = mysqli_stmt_error($stmt);
+            mysqli_stmt_close($stmt);
+        } else {
+            $resultado = false;
+            $erro = mysqli_error($conexao);
+        }
+
+        if (!$resultado) {
+            echo json_encode(array(
+                'success' => false,
+                'message' => 'Erro ao cancelar matrícula: ' . $erro
+            ));
+            exit;
+        }
 
         echo json_encode(array(
             'success' => true,
@@ -109,8 +126,17 @@ if ($metodo === 'POST') {
         exit;
     }
 
-    // Insere a matrícula no banco
-    $ins = mysqli_query($conexao, "INSERT INTO matricula_curso (aluno_matricula, curso_codigo) VALUES ($matricula, $codigo_int)");
+    // Insere a matrícula pelo procedimento do MySQL.
+    $stmt = mysqli_prepare($conexao, "CALL sp_matricular_aluno(?, ?)");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, "ii", $matricula, $codigo_int);
+        $ins = mysqli_stmt_execute($stmt);
+        $erro = mysqli_stmt_error($stmt);
+        mysqli_stmt_close($stmt);
+    } else {
+        $ins = false;
+        $erro = mysqli_error($conexao);
+    }
 
     if ($ins) {
         echo json_encode(array(
@@ -123,7 +149,7 @@ if ($metodo === 'POST') {
     } else {
         echo json_encode(array(
             'success' => false,
-            'message' => 'Erro ao realizar matrícula: ' . mysqli_error($conexao)
+            'message' => 'Erro ao realizar matrícula: ' . $erro
         ));
     }
     exit;

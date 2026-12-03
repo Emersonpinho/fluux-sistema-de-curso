@@ -13,18 +13,30 @@ $matricula = (int)$_SESSION["usuario_id"];
 
 // 1. AÇÃO DE REMOVER FOTO
 if (isset($_GET["remover"]) && $_GET["remover"] == "1") {
-    // Busca a foto atual para deletar o arquivo físico
+    // Guarda a foto atual para apagar o arquivo somente depois de atualizar o banco.
+    $arquivo_antigo = null;
     $res = mysqli_query($conexao, "SELECT foto FROM aluno WHERE matricula = $matricula");
     if ($res && $row = mysqli_fetch_assoc($res)) {
         if (!empty($row["foto"])) {
             $arquivo_antigo = __DIR__ . "/../" . ltrim($row["foto"], "/");
-            if (file_exists($arquivo_antigo) && is_file($arquivo_antigo)) {
-                @unlink($arquivo_antigo);
-            }
         }
     }
 
-    mysqli_query($conexao, "UPDATE aluno SET foto = NULL WHERE matricula = $matricula");
+    $foto_nula = null;
+    $stmt = mysqli_prepare($conexao, "CALL sp_atualizar_foto_aluno(?, ?)");
+    if (!$stmt) {
+        die("Erro ao preparar a remoção da foto: " . mysqli_error($conexao));
+    }
+    mysqli_stmt_bind_param($stmt, "is", $matricula, $foto_nula);
+    if (!mysqli_stmt_execute($stmt)) {
+        $erro = mysqli_stmt_error($stmt);
+        mysqli_stmt_close($stmt);
+        die("Erro ao remover a foto do banco: " . $erro);
+    }
+    mysqli_stmt_close($stmt);
+    if ($arquivo_antigo && file_exists($arquivo_antigo) && is_file($arquivo_antigo)) {
+        @unlink($arquivo_antigo);
+    }
     $_SESSION["usuario_foto"] = "";
     mysqli_close($conexao);
     header("Location: ../perfil/perfil.php?msg=foto_removida");
@@ -69,14 +81,12 @@ if (isset($_FILES["nova_foto"]) && $_FILES["nova_foto"]["error"] !== UPLOAD_ERR_
         mkdir($pasta_usuarios, 0777, true);
     }
 
-    // Remove a foto anterior se existir
+    // Guarda a foto anterior para removê-la depois que o banco for atualizado.
+    $arquivo_antigo = null;
     $res = mysqli_query($conexao, "SELECT foto FROM aluno WHERE matricula = $matricula");
     if ($res && $row = mysqli_fetch_assoc($res)) {
         if (!empty($row["foto"])) {
             $arquivo_antigo = __DIR__ . "/../" . ltrim($row["foto"], "/");
-            if (file_exists($arquivo_antigo) && is_file($arquivo_antigo)) {
-                @unlink($arquivo_antigo);
-            }
         }
     }
 
@@ -86,8 +96,22 @@ if (isset($_FILES["nova_foto"]) && $_FILES["nova_foto"]["error"] !== UPLOAD_ERR_
     $caminho_bd = "uploads/usuarios/" . $nome_arquivo;
 
     if (move_uploaded_file($tmp_name, $caminho_destino)) {
-        $caminho_bd_esc = mysqli_real_escape_string($conexao, $caminho_bd);
-        mysqli_query($conexao, "UPDATE aluno SET foto = '$caminho_bd_esc' WHERE matricula = $matricula");
+        $stmt = mysqli_prepare($conexao, "CALL sp_atualizar_foto_aluno(?, ?)");
+        if (!$stmt) {
+            @unlink($caminho_destino);
+            die("Erro ao preparar a atualização da foto: " . mysqli_error($conexao));
+        }
+        mysqli_stmt_bind_param($stmt, "is", $matricula, $caminho_bd);
+        if (!mysqli_stmt_execute($stmt)) {
+            $erro = mysqli_stmt_error($stmt);
+            mysqli_stmt_close($stmt);
+            @unlink($caminho_destino);
+            die("Erro ao atualizar a foto no banco: " . $erro);
+        }
+        mysqli_stmt_close($stmt);
+        if ($arquivo_antigo && file_exists($arquivo_antigo) && is_file($arquivo_antigo)) {
+            @unlink($arquivo_antigo);
+        }
         $_SESSION["usuario_foto"] = $caminho_bd;
         mysqli_close($conexao);
         header("Location: ../perfil/perfil.php?msg=foto_atualizada");

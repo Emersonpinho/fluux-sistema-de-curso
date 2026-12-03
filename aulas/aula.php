@@ -39,23 +39,33 @@ if ($tipo_usuario === "adm") {
         $matriculado = true;
     } else if ($tipo_usuario === "aluno") {
         // Matrícula automática imediata ao acessar a aula do curso
-        $ins = mysqli_query($conexao, "INSERT IGNORE INTO matricula_curso (aluno_matricula, curso_codigo) VALUES ($matricula_aluno, $curso_id)");
+        $stmt_matricula = mysqli_prepare($conexao, "CALL sp_matricular_aluno(?, ?)");
+        if (!$stmt_matricula) {
+            die("Erro ao preparar a matrícula: " . mysqli_error($conexao));
+        }
+        mysqli_stmt_bind_param($stmt_matricula, "ii", $matricula_aluno, $curso_id);
+        $ins = mysqli_stmt_execute($stmt_matricula);
+        $erro_matricula = mysqli_stmt_error($stmt_matricula);
+        mysqli_stmt_close($stmt_matricula);
         if ($ins) {
             $matriculado = true;
             $recem_matriculado = true;
+        } else {
+            die("Erro ao matricular no curso: " . $erro_matricula);
         }
     }
 }
 
-// Busca as aulas pela view criada no MySQL.
-$sql_aulas = "SELECT id, curso_id, titulo, descricao, url FROM vw_aulas WHERE curso_id = $curso_id ORDER BY id ASC";
+// Busca as aulas diretamente na tabela para nao depender da view vw_aulas.
+$sql_aulas = "SELECT id, curso_id, titulo, descricao, url FROM aula WHERE curso_id = $curso_id ORDER BY id ASC";
 $res_aulas = mysqli_query($conexao, $sql_aulas);
+if (!$res_aulas) {
+    die("Erro ao buscar as aulas do curso: " . mysqli_error($conexao));
+}
 
 $lista_aulas = [];
-if ($res_aulas) {
-    while ($row = mysqli_fetch_assoc($res_aulas)) {
-        $lista_aulas[] = $row;
-    }
+while ($row = mysqli_fetch_assoc($res_aulas)) {
+    $lista_aulas[] = $row;
 }
 
 // Identifica a aula atual
@@ -79,16 +89,17 @@ if (!empty($lista_aulas)) {
     }
 }
 
-// Busca imagens de apoio pela view criada no MySQL.
+// Busca imagens de apoio diretamente na tabela.
 $imagens_aula = [];
 if ($aula_atual) {
     $cur_aula_id = (int)$aula_atual["id"];
-    $sql_imgs = "SELECT id, url_imagem FROM vw_imagens_aula WHERE aula_id = $cur_aula_id";
+    $sql_imgs = "SELECT id, url_imagem FROM imagem_aula WHERE aula_id = $cur_aula_id";
     $res_imgs = mysqli_query($conexao, $sql_imgs);
-    if ($res_imgs) {
-        while ($img_row = mysqli_fetch_assoc($res_imgs)) {
-            $imagens_aula[] = $img_row;
-        }
+    if (!$res_imgs) {
+        die("Erro ao buscar as imagens da aula: " . mysqli_error($conexao));
+    }
+    while ($img_row = mysqli_fetch_assoc($res_imgs)) {
+        $imagens_aula[] = $img_row;
     }
 }
 
