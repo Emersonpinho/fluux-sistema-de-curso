@@ -12,6 +12,7 @@ if (isset($_SESSION["usuario_id"])) {
 }
 
 $erro = isset($_GET["erro"]) ? $_GET["erro"] : null;
+$cadastro_sucesso = isset($_GET["cadastro"]) && $_GET["cadastro"] === "sucesso";
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -64,6 +65,10 @@ $erro = isset($_GET["erro"]) ? $_GET["erro"] : null;
             <span class="auth-eyebrow">Área do aluno</span>
             <h1>Entrar na plataforma</h1>
             <span class="subtitulo">Informe seu e-mail e senha para acessar suas aulas.</span>
+
+            <?php if ($cadastro_sucesso): ?>
+                <div class="msg-sucesso">Conta criada com sucesso! Entre com seu e-mail e senha.</div>
+            <?php endif; ?>
 
             <?php if ($erro): ?>
                 <div class="msg-erro-animada">

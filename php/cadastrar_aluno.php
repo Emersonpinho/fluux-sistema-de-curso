@@ -101,7 +101,7 @@ if ($stmt) {
 
 if ($resultado) {
     mysqli_close($conexao);
-    header("Location: ../pages/sucesso_cadastro.html");
+    header("Location: ../pages/login.php?cadastro=sucesso");
     exit;
 } else {
     // Se falhou a inserção e tinha feito upload da foto, limpa o arquivo enviado
