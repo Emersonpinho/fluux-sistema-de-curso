@@ -4,6 +4,23 @@ require_once "conexao.php";
 
 /** @var mysqli $conexao */
 
+function fluuxTokensIguais($esperado, $recebido) {
+    if (function_exists("hash_equals")) {
+        return hash_equals($esperado, $recebido);
+    }
+
+    if (strlen($esperado) !== strlen($recebido)) {
+        return false;
+    }
+
+    $diferenca = 0;
+    for ($i = 0; $i < strlen($esperado); $i++) {
+        $diferenca |= ord($esperado[$i]) ^ ord($recebido[$i]);
+    }
+
+    return $diferenca === 0;
+}
+
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: ../admin/cursos.php");
     exit;
@@ -14,7 +31,7 @@ $token_sessao = isset($_SESSION["csrf_token"]) ? $_SESSION["csrf_token"] : "";
 $token_post = isset($_POST["csrf_token"]) ? $_POST["csrf_token"] : "";
 
 if ($codigo <= 0 || !is_string($token_sessao) || !is_string($token_post) ||
-    $token_sessao === "" || !hash_equals($token_sessao, $token_post)) {
+    $token_sessao === "" || !fluuxTokensIguais($token_sessao, $token_post)) {
     mysqli_close($conexao);
     header("Location: ../admin/cursos.php?erro=exclusao&msg=" . urlencode("solicitacao invalida"));
     exit;

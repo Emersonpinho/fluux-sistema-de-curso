@@ -1,11 +1,8 @@
--- Procedimentos armazenados para operacoes de escrita do sistema Fluux.
--- Execute depois de criar/importar fluuxbd4.0.sql.
--- Os procedimentos de curso sao chamados pelos fluxos administrativos em php/.
+-- Operacoes de escrita do sistema Fluux.
 USE fluux;
 
 DELIMITER $$
 
--- Cadastra um aluno. O PHP deve continuar validando e preparando a senha.
 DROP PROCEDURE IF EXISTS sp_cadastrar_aluno$$
 CREATE PROCEDURE sp_cadastrar_aluno(
     IN p_nome VARCHAR(150),
@@ -20,7 +17,6 @@ BEGIN
     VALUES (p_nome, p_cpf, p_email, p_senha, p_nivel_id, p_foto);
 END$$
 
--- Atualiza os dados do aluno; senha NULL ou vazia mantem a senha atual.
 DROP PROCEDURE IF EXISTS sp_editar_aluno$$
 CREATE PROCEDURE sp_editar_aluno(
     IN p_matricula INT,
@@ -40,7 +36,7 @@ BEGIN
     WHERE matricula = p_matricula;
 END$$
 
--- Exclui o aluno e seus relacionamentos de forma atomica.
+-- Remove os dados relacionados junto com o aluno.
 DROP PROCEDURE IF EXISTS sp_excluir_aluno$$
 CREATE PROCEDURE sp_excluir_aluno(IN p_matricula INT)
 BEGIN
@@ -58,7 +54,6 @@ BEGIN
     COMMIT;
 END$$
 
--- Cadastra um curso.
 DROP PROCEDURE IF EXISTS sp_cadastrar_curso$$
 CREATE PROCEDURE sp_cadastrar_curso(
     IN p_adm_id VARCHAR(10),
@@ -74,7 +69,6 @@ BEGIN
     VALUES (p_adm_id, p_nome, p_status, p_ementa, p_nivel_id, p_duracao, p_url_imagem);
 END$$
 
--- Atualiza os dados de um curso.
 DROP PROCEDURE IF EXISTS sp_editar_curso$$
 CREATE PROCEDURE sp_editar_curso(
     IN p_codigo INT,
@@ -94,7 +88,6 @@ BEGIN
     WHERE codigo = p_codigo;
 END$$
 
--- Altera a visibilidade de um curso sem modificar os demais dados.
 DROP PROCEDURE IF EXISTS sp_alterar_status_curso$$
 CREATE PROCEDURE sp_alterar_status_curso(
     IN p_codigo INT,
@@ -111,7 +104,7 @@ BEGIN
     WHERE codigo = p_codigo;
 END$$
 
--- Exclui um curso e seus dados dependentes de forma atomica.
+-- Remove os dados relacionados junto com o curso.
 DROP PROCEDURE IF EXISTS sp_excluir_curso$$
 CREATE PROCEDURE sp_excluir_curso(IN p_codigo INT)
 BEGIN
@@ -133,7 +126,7 @@ BEGIN
     COMMIT;
 END$$
 
--- Cadastra uma aula e, se informada, sua imagem de apoio.
+-- Cadastra a aula e, se enviada, a imagem de apoio.
 DROP PROCEDURE IF EXISTS sp_cadastrar_aula$$
 CREATE PROCEDURE sp_cadastrar_aula(
     IN p_curso_id INT,
@@ -164,7 +157,7 @@ BEGIN
     COMMIT;
 END$$
 
--- Exclui uma aula e suas imagens de apoio de forma atomica.
+-- Remove comentários e imagens junto com a aula.
 DROP PROCEDURE IF EXISTS sp_excluir_aula$$
 CREATE PROCEDURE sp_excluir_aula(IN p_aula_id INT)
 BEGIN
@@ -181,7 +174,6 @@ BEGIN
     COMMIT;
 END$$
 
--- Adiciona um comentario a uma aula.
 DROP PROCEDURE IF EXISTS sp_comentar_aula$$
 CREATE PROCEDURE sp_comentar_aula(
     IN p_aula_id INT,
@@ -193,7 +185,6 @@ BEGIN
     VALUES (p_aula_id, p_aluno_matricula, p_comentario);
 END$$
 
--- Matricula um aluno; se ja existir a mesma matricula, nao duplica.
 DROP PROCEDURE IF EXISTS sp_matricular_aluno$$
 CREATE PROCEDURE sp_matricular_aluno(
     IN p_aluno_matricula INT,
@@ -204,7 +195,6 @@ BEGIN
     VALUES (p_aluno_matricula, p_curso_codigo);
 END$$
 
--- Cancela a matricula de um aluno em um curso.
 DROP PROCEDURE IF EXISTS sp_cancelar_matricula$$
 CREATE PROCEDURE sp_cancelar_matricula(
     IN p_aluno_matricula INT,
@@ -216,7 +206,7 @@ BEGIN
       AND curso_codigo = p_curso_codigo;
 END$$
 
--- Alterna um curso salvo e devolve o estado final em p_salvo (1 ou 0).
+-- Retorna 1 se o curso ficou salvo e 0 se foi removido.
 DROP PROCEDURE IF EXISTS sp_alternar_curso_salvo$$
 CREATE PROCEDURE sp_alternar_curso_salvo(
     IN p_aluno_matricula INT,
@@ -241,7 +231,6 @@ BEGIN
     END IF;
 END$$
 
--- Atualiza ou remove a foto do aluno; passe NULL para remover.
 DROP PROCEDURE IF EXISTS sp_atualizar_foto_aluno$$
 CREATE PROCEDURE sp_atualizar_foto_aluno(
     IN p_matricula INT,
@@ -254,14 +243,3 @@ BEGIN
 END$$
 
 DELIMITER ;
-
--- Exemplos de uso no MySQL:
--- CALL sp_matricular_aluno(1, 1);
--- CALL sp_cancelar_matricula(1, 1);
--- CALL sp_alterar_status_curso(1, 'inativo');
--- CALL sp_excluir_curso(1);
--- CALL sp_comentar_aula(1, 1, 'Comentario de exemplo');
--- CALL sp_cadastrar_aula(1, 'Aula nova', 'Descricao', 'https://exemplo.com/video', NULL);
--- CALL sp_atualizar_foto_aluno(1, NULL);
--- CALL sp_alternar_curso_salvo(1, 1, @salvo);
--- SELECT @salvo AS curso_salvo;

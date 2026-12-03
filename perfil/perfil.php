@@ -29,14 +29,16 @@ if (isset($_SESSION["tipo_usuario"]) && $_SESSION["tipo_usuario"] === "adm") {
    PEGA A MATRÍCULA DA SESSÃO
 ===================================================== */
 
-$matricula = $_SESSION["usuario_id"];
+$matricula = (int)$_SESSION["usuario_id"];
 
 
 /* =====================================================
    BUSCA OS DADOS DO USUÁRIO
 ===================================================== */
 
-$sql = "SELECT matricula, nome, cpf, email, nivel_id, foto
+$sql = "SELECT matricula, nome, cpf, email, nivel_id, foto,
+               fn_total_matriculas_aluno($matricula) AS total_matriculas,
+               fn_total_cursos_salvos_aluno($matricula) AS total_salvos
         FROM vw_alunos
         WHERE matricula = '$matricula'";
 
@@ -63,6 +65,8 @@ $cpf = $aluno["cpf"];
 $matricula = $aluno["matricula"];
 $nivel_id = $aluno["nivel_id"];
 $foto = !empty($aluno["foto"]) ? $aluno["foto"] : "";
+$total_matriculas = (int)$aluno["total_matriculas"];
+$total_salvos = (int)$aluno["total_salvos"];
 $_SESSION["usuario_foto"] = $foto;
 
 $msg = isset($_GET["msg"]) ? $_GET["msg"] : null;
@@ -360,7 +364,7 @@ mysqli_close($conexao);
                     <h2>Meus Cursos em Andamento</h2>
                     <p class="perfil-secao-desc">Cursos em que você está matriculado atualmente.</p>
                 </div>
-                <span class="badge-contagem badge-contagem-matriculas" style="background: rgba(198, 255, 92, 0.2); color: #101c3d; border: 1px solid #8fd12a;"><?php echo count($cursos_matriculados); ?> matriculado(s)</span>
+                <span class="badge-contagem badge-contagem-matriculas" style="background: rgba(198, 255, 92, 0.2); color: #101c3d; border: 1px solid #8fd12a;"><?php echo $total_matriculas; ?> matriculado(s)</span>
             </div>
 
             <?php if (count($cursos_matriculados) > 0): ?>
@@ -432,7 +436,7 @@ mysqli_close($conexao);
                     <h2>Meus Cursos Salvos</h2>
                     <p class="perfil-secao-desc">Cursos que você guardou para assistir ou consultar mais tarde.</p>
                 </div>
-                <span class="badge-contagem"><?php echo count($cursos_salvos); ?> salvo(s)</span>
+                <span class="badge-contagem"><?php echo $total_salvos; ?> salvo(s)</span>
             </div>
 
             <?php if (count($cursos_salvos) > 0): ?>

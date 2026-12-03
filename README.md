@@ -29,7 +29,8 @@ O **Fluux** permite que alunos assistam a videoaulas com materiais de apoio, fa�
 
 ## Tecnologias Utilizadas
 
-- **Backend:** PHP 8+ e MySQL
+- **Backend:** PHP 5.4+ e MySQL 5.5+ (PHP 8+ recomendado)
+- **Extensões PHP:** mysqli, OpenSSL e mbstring
 - **Frontend:** HTML5, CSS3 puro (design responsivo) e JavaScript Vanilla
 - **Tipografia:** Poppins e Sora (Google Fonts)
 - **Servidor Local Recomendado:** USBWebServer, XAMPP ou Laragon
@@ -56,6 +57,8 @@ fluux-sistema-de-curso/
 ---
 
 ## Como Executar Localmente
+
+> PHP 5.4 é uma versão antiga e sem suporte de segurança. Use essa compatibilidade somente em ambiente local ou acadêmico; para publicar o sistema, use PHP 8+.
 
 1. **Clone o repositório:**
    ```bash

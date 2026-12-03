@@ -21,12 +21,13 @@ if (!$curso) {
     exit;
 }
 
-// Busca as aulas e os totais de imagens pela view vw_aulas.
+// Busca as aulas pela view e conta as imagens com a função do banco.
 $sql_a = "
-    SELECT id, titulo, descricao, url, total_imagens
-    FROM vw_aulas
-    WHERE curso_id = $curso_id
-    ORDER BY id ASC
+    SELECT va.id, va.titulo, va.descricao, va.url,
+           fn_total_imagens_aula(va.id) AS total_imagens
+    FROM vw_aulas va
+    WHERE va.curso_id = $curso_id
+    ORDER BY va.id ASC
 ";
 $res_a = mysqli_query($conexao, $sql_a);
 if (!$res_a) {

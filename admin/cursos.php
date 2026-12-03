@@ -9,7 +9,17 @@ $erro = isset($_GET["erro"]) ? $_GET["erro"] : null;
 $aviso = isset($_GET["aviso"]) ? $_GET["aviso"] : null;
 
 if (empty($_SESSION["csrf_token"])) {
-    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+    if (!function_exists("openssl_random_pseudo_bytes")) {
+        die("Ative a extensão OpenSSL do PHP para gerar o token de segurança.");
+    }
+
+    $forte = false;
+    $bytes = openssl_random_pseudo_bytes(32, $forte);
+    if ($bytes === false || !$forte) {
+        die("Não foi possível gerar o token de segurança.");
+    }
+
+    $_SESSION["csrf_token"] = bin2hex($bytes);
 }
 $csrf_token = $_SESSION["csrf_token"];
 

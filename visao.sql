@@ -1,9 +1,6 @@
 -- Views de leitura usadas pelas telas do sistema Fluux.
--- O arquivo cria 11 views diferentes, cada uma reunindo dados para uma finalidade.
--- Execute depois de criar/importar fluuxbd4.0.sql.
 USE fluux;
 
--- Dados básicos dos cursos com o nome do nível.
 CREATE OR REPLACE VIEW vw_cursos AS
 SELECT
     c.codigo,
@@ -17,7 +14,6 @@ SELECT
 FROM curso c
 LEFT JOIN nivel n ON n.id = c.nivel_id;
 
--- Cursos ativos, prontos para serem exibidos no portal dos alunos.
 CREATE OR REPLACE VIEW vw_cursos_ativos AS
 SELECT
     codigo,
@@ -31,7 +27,6 @@ SELECT
 FROM vw_cursos
 WHERE status = 'ativo';
 
--- Indicadores de cada curso para relatorios administrativos.
 -- Requer que funcoes.sql seja executado antes deste arquivo.
 CREATE OR REPLACE VIEW vw_relatorio_cursos AS
 SELECT
@@ -51,7 +46,6 @@ FROM curso c
 LEFT JOIN nivel n ON n.id = c.nivel_id
 LEFT JOIN adm ON adm.id = c.adm_id;
 
--- Dados cadastrais dos alunos com o nome do nível e totais de matrículas e cursos salvos.
 CREATE OR REPLACE VIEW vw_alunos AS
 SELECT
     a.matricula,
@@ -74,7 +68,6 @@ SELECT
 FROM aluno a
 LEFT JOIN nivel n ON n.id = a.nivel_id;
 
--- Cursos associados às matrículas; filtre por aluno_matricula para ver os cursos de um aluno.
 CREATE OR REPLACE VIEW vw_cursos_matriculados AS
 SELECT
     mc.aluno_matricula,
@@ -90,7 +83,6 @@ FROM matricula_curso mc
 INNER JOIN curso c ON c.codigo = mc.curso_codigo
 LEFT JOIN nivel n ON n.id = c.nivel_id;
 
--- Cursos favoritados/salvos; filtre por aluno_matricula para ver os salvos de um aluno.
 CREATE OR REPLACE VIEW vw_cursos_salvos AS
 SELECT
     cs.aluno_matricula,
@@ -106,7 +98,6 @@ FROM curso_salvo cs
 INNER JOIN curso c ON c.codigo = cs.curso_codigo
 LEFT JOIN nivel n ON n.id = c.nivel_id;
 
--- Matrículas com os dados básicos do aluno e do curso para consultas administrativas.
 CREATE OR REPLACE VIEW vw_matriculas_detalhadas AS
 SELECT
     mc.aluno_matricula,
@@ -122,7 +113,6 @@ INNER JOIN aluno a ON a.matricula = mc.aluno_matricula
 INNER JOIN curso c ON c.codigo = mc.curso_codigo
 LEFT JOIN nivel n ON n.id = c.nivel_id;
 
--- Aulas com o nome do curso e a quantidade de imagens de apoio de cada aula.
 CREATE OR REPLACE VIEW vw_aulas AS
 SELECT
     au.id,
@@ -139,7 +129,6 @@ SELECT
 FROM aula au
 INNER JOIN curso c ON c.codigo = au.curso_id;
 
--- Imagens de apoio com os dados da aula e do curso a que pertencem.
 CREATE OR REPLACE VIEW vw_imagens_aula AS
 SELECT
     ia.id,
@@ -152,7 +141,6 @@ FROM imagem_aula ia
 INNER JOIN aula au ON au.id = ia.aula_id
 INNER JOIN curso c ON c.codigo = au.curso_id;
 
--- Comentários das aulas com o nome e a foto do aluno, além dos dados do curso.
 CREATE OR REPLACE VIEW vw_comentarios_aula AS
 SELECT
     cm.id,
@@ -170,23 +158,9 @@ INNER JOIN aula au ON au.id = cm.aula_id
 INNER JOIN curso c ON c.codigo = au.curso_id
 INNER JOIN aluno a ON a.matricula = cm.aluno_matricula;
 
--- Totais gerais usados nos indicadores do painel administrativo.
 CREATE OR REPLACE VIEW vw_dashboard AS
 SELECT
     (SELECT COUNT(*) FROM aluno) AS total_alunos,
     (SELECT COUNT(*) FROM curso) AS total_cursos,
     (SELECT COUNT(*) FROM aula) AS total_aulas,
     (SELECT COUNT(*) FROM matricula_curso) AS total_matriculas;
-
--- Exemplos de consulta:
--- SELECT * FROM vw_cursos_ativos ORDER BY codigo ASC;
--- SELECT * FROM vw_cursos ORDER BY codigo ASC;
--- SELECT * FROM vw_relatorio_cursos ORDER BY codigo ASC;
--- SELECT * FROM vw_alunos ORDER BY matricula DESC;
--- SELECT * FROM vw_cursos_matriculados WHERE aluno_matricula = 1 ORDER BY codigo ASC;
--- SELECT * FROM vw_cursos_salvos WHERE aluno_matricula = 1 ORDER BY codigo ASC;
--- SELECT * FROM vw_matriculas_detalhadas WHERE aluno_matricula = 1 ORDER BY curso_nome ASC;
--- SELECT * FROM vw_aulas WHERE curso_id = 1 ORDER BY id ASC;
--- SELECT * FROM vw_imagens_aula WHERE aula_id = 1;
--- SELECT * FROM vw_comentarios_aula WHERE aula_id = 1 ORDER BY data_criacao DESC;
--- SELECT * FROM vw_dashboard;
