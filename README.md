@@ -58,7 +58,7 @@ fluux-sistema-de-curso/
 
 ## Como Executar Localmente
 
-> PHP 5.4 é uma versão antiga e sem suporte de segurança. Use essa compatibilidade somente em ambiente local ou acadêmico; para publicar o sistema, use PHP 8+.
+> PHP 5.4 é uma versão antiga e sem suporte de segurança. A comparação do token CSRF não é em tempo constante nessa versão. Use essa compatibilidade somente em ambiente local ou acadêmico; para publicar o sistema, use PHP 8+.
 
 1. **Clone o repositório:**
    ```bash

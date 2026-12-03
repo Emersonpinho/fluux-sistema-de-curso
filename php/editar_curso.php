@@ -119,7 +119,7 @@ if (isset($_FILES["imagem"]) && $_FILES["imagem"]["error"] !== UPLOAD_ERR_NO_FIL
 /* =====================================================
    ATUALIZA OS DADOS E O STATUS DO CURSO EM UMA TRANSACAO
 ===================================================== */
-$resultado = mysqli_begin_transaction($conexao);
+$resultado = mysqli_query($conexao, "START TRANSACTION");
 $erro_msg = $resultado ? "" : mysqli_error($conexao);
 
 if ($resultado) {
