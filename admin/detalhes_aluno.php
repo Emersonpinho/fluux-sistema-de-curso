@@ -26,10 +26,10 @@ if (!$res_aluno || mysqli_num_rows($res_aluno) === 0) {
 
 $aluno = mysqli_fetch_assoc($res_aluno);
 
-// 2. Busca os cursos matriculados pela view criada no MySQL.
+// 2. Busca as matrículas com dados do aluno e do curso pela view administrativa.
 $sql_matriculas = "
-    SELECT codigo, nome, duracao, status, nivel_nome
-    FROM vw_cursos_matriculados
+    SELECT codigo, curso_nome AS nome, duracao, status, nivel_nome
+    FROM vw_matriculas_detalhadas
     WHERE aluno_matricula = $matricula
     ORDER BY nome ASC
 ";

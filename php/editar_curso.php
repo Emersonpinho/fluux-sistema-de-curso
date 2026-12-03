@@ -117,17 +117,45 @@ if (isset($_FILES["imagem"]) && $_FILES["imagem"]["error"] !== UPLOAD_ERR_NO_FIL
 }
 
 /* =====================================================
-   ATUALIZA O CURSO PELO PROCEDIMENTO DO MYSQL
+   ATUALIZA OS DADOS E O STATUS DO CURSO EM UMA TRANSACAO
 ===================================================== */
-$stmt = mysqli_prepare($conexao, "CALL sp_editar_curso(?, ?, ?, ?, ?, ?, ?)");
-if ($stmt) {
-    mysqli_stmt_bind_param($stmt, "isssiis", $codigo, $nome, $status, $ementa, $nivel_id, $duracao, $url_imagem_final);
-    $resultado = mysqli_stmt_execute($stmt);
-    $erro_msg = mysqli_stmt_error($stmt);
-    mysqli_stmt_close($stmt);
+$resultado = mysqli_begin_transaction($conexao);
+$erro_msg = $resultado ? "" : mysqli_error($conexao);
+
+if ($resultado) {
+    $stmt = mysqli_prepare($conexao, "CALL sp_editar_curso(?, ?, ?, ?, ?, ?)");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, "issiis", $codigo, $nome, $ementa, $nivel_id, $duracao, $url_imagem_final);
+        $resultado = mysqli_stmt_execute($stmt);
+        $erro_msg = mysqli_stmt_error($stmt);
+        mysqli_stmt_close($stmt);
+    } else {
+        $resultado = false;
+        $erro_msg = mysqli_error($conexao);
+    }
+}
+
+if ($resultado) {
+    $stmt = mysqli_prepare($conexao, "CALL sp_alterar_status_curso(?, ?)");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, "is", $codigo, $status);
+        $resultado = mysqli_stmt_execute($stmt);
+        $erro_msg = mysqli_stmt_error($stmt);
+        mysqli_stmt_close($stmt);
+    } else {
+        $resultado = false;
+        $erro_msg = mysqli_error($conexao);
+    }
+}
+
+if ($resultado) {
+    $resultado = mysqli_commit($conexao);
+    if (!$resultado) {
+        $erro_msg = mysqli_error($conexao);
+        mysqli_rollback($conexao);
+    }
 } else {
-    $resultado = false;
-    $erro_msg = mysqli_error($conexao);
+    mysqli_rollback($conexao);
 }
 
 if ($resultado) {

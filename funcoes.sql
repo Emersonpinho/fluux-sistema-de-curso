@@ -1,6 +1,6 @@
 -- Funcoes armazenadas para consultas de contagem do sistema Fluux.
 -- Execute depois de criar/importar fluuxbd4.0.sql.
--- Estas funcoes nao alteram dados e ainda nao sao chamadas pelo PHP.
+-- Estas funcoes nao alteram dados; vw_relatorio_cursos usa os totais por curso.
 USE fluux;
 
 -- Retorna quantos cursos um aluno tem matriculados.
@@ -33,6 +33,17 @@ READS SQL DATA
 RETURN (
     SELECT COUNT(*)
     FROM matricula_curso
+    WHERE curso_codigo = p_curso_codigo
+);
+
+-- Retorna quantos alunos salvaram um curso como favorito.
+DROP FUNCTION IF EXISTS fn_total_cursos_salvos_curso;
+CREATE FUNCTION fn_total_cursos_salvos_curso(p_curso_codigo INT)
+RETURNS BIGINT UNSIGNED
+READS SQL DATA
+RETURN (
+    SELECT COUNT(*)
+    FROM curso_salvo
     WHERE curso_codigo = p_curso_codigo
 );
 
@@ -73,6 +84,7 @@ RETURN (
 -- SELECT fn_total_matriculas_aluno(1);
 -- SELECT fn_total_cursos_salvos_aluno(1);
 -- SELECT fn_total_matriculas_curso(1);
+-- SELECT fn_total_cursos_salvos_curso(1);
 -- SELECT fn_total_aulas_curso(1);
 -- SELECT fn_total_imagens_aula(1);
 -- SELECT fn_total_comentarios_aula(1);

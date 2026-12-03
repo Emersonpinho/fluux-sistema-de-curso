@@ -65,6 +65,8 @@ fluux-sistema-de-curso/
 2. **Configure o banco de dados:**
    - Inicie o MySQL e crie o banco de dados `fluux`.
    - Importe o script `fluuxbd4.0.sql`.
+   - Em seguida, execute `funcoes.sql`, `procedimentos.sql` e `visao.sql`, nessa ordem. As funções são usadas pela view de relatório de cursos.
+   - As telas administrativas de cursos usam esses procedimentos e views para editar, listar indicadores e excluir cursos com seus dados relacionados.
    - Verifique as credenciais no arquivo [`php/conexao.php`](file:///c:/Users/Usuario/Documents/usbwebserver_v8.6.5/usbwebserver/root/3.7-fluux-sistema-de-curso/php/conexao.php).
 
 3. **Inicie o servidor web:**

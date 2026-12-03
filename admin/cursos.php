@@ -5,19 +5,24 @@ require_once "../php/conexao.php";
 /** @var mysqli $conexao */
 
 $sucesso = isset($_GET["sucesso"]) ? $_GET["sucesso"] : null;
+$erro = isset($_GET["erro"]) ? $_GET["erro"] : null;
+$aviso = isset($_GET["aviso"]) ? $_GET["aviso"] : null;
 
-// Busca todos os cursos com os dados de nível, administrador, total de alunos matriculados e imagem de capa
+if (empty($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+$csrf_token = $_SESSION["csrf_token"];
+
 $query_cursos = "
-    SELECT c.codigo, c.nome, c.status, c.duracao, c.ementa, c.adm_id, c.url_imagem,
-           COALESCE(n.nome, 'Geral') AS nivel_nome,
-           COALESCE(a.nome, 'Administrador') AS adm_nome,
-           (SELECT COUNT(*) FROM matricula_curso mc WHERE mc.curso_codigo = c.codigo) AS total_matriculados
-    FROM curso c
-    LEFT JOIN nivel n ON c.nivel_id = n.id
-    LEFT JOIN adm a ON c.adm_id = a.id
-    ORDER BY c.codigo ASC
+    SELECT codigo, nome, status, duracao, ementa, adm_id, url_imagem,
+           nivel_nome, adm_nome, total_matriculados, total_salvos, total_aulas
+    FROM vw_relatorio_cursos
+    ORDER BY codigo ASC
 ";
 $resultado_cursos = mysqli_query($conexao, $query_cursos);
+if (!$resultado_cursos) {
+    die("Erro ao consultar o relatorio de cursos: " . mysqli_error($conexao));
+}
 $total_cursos = ($resultado_cursos) ? mysqli_num_rows($resultado_cursos) : 0;
 
 $nome_adm = isset($_SESSION["usuario_nome"]) ? $_SESSION["usuario_nome"] : "Administrador";
@@ -80,6 +85,7 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
         .btn-acao-tabela:hover { opacity: 0.85; }
         .btn-acao-editar  { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
         .btn-acao-aulas   { background: #2857c6; color: #ffffff; }
+        .btn-acao-excluir { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
     </style>
 </head>
 
@@ -149,6 +155,26 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                 </svg>
                 Curso atualizado com sucesso!
             </div>
+        <?php elseif ($sucesso === "excluido"): ?>
+            <div class="msg-sucesso-topo">
+                Curso e dados relacionados excluídos com sucesso.
+            </div>
+        <?php endif; ?>
+
+        <?php if ($erro === "exclusao"): ?>
+            <div class="msg-sucesso-topo" role="alert" style="background: #fef2f2; color: #991b1b; border-color: #fecaca;">
+                Não foi possível excluir o curso: <?= htmlspecialchars(isset($_GET["msg"]) ? $_GET["msg"] : "erro no banco de dados") ?>
+            </div>
+        <?php elseif ($erro === "curso_nao_encontrado"): ?>
+            <div class="msg-sucesso-topo" role="alert" style="background: #fef2f2; color: #991b1b; border-color: #fecaca;">
+                O curso selecionado não foi encontrado.
+            </div>
+        <?php endif; ?>
+
+        <?php if ($aviso === "imagem"): ?>
+            <div class="msg-sucesso-topo" role="status" style="background: #fffbeb; color: #92400e; border-color: #fde68a;">
+                O curso foi excluído, mas o arquivo da capa não pôde ser removido.
+            </div>
         <?php endif; ?>
 
         <!-- TABELA DE CURSOS -->
@@ -175,6 +201,8 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                                 <th>Carga Horária</th>
                                 <th>Ementa / Conteúdo</th>
                                 <th>Matrículas</th>
+                                <th>Favoritos</th>
+                                <th>Aulas</th>
                                 <th>Cadastrado por</th>
                                 <th>Status</th>
                                 <th>Ações</th>
@@ -217,6 +245,8 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                                                 👥 <?= (int)$curso["total_matriculados"] ?> aluno(s)
                                             </span>
                                         </td>
+                                        <td><?= (int)$curso["total_salvos"] ?></td>
+                                        <td><?= (int)$curso["total_aulas"] ?></td>
                                         <td>
                                             <span style="font-size: 0.82rem; color: #475569;"><?= htmlspecialchars($curso["adm_nome"]) ?></span>
                                         </td>
@@ -233,13 +263,18 @@ $primeira_letra = !empty($nome_adm) ? strtoupper(substr($nome_adm, 0, 1)) : "A";
                                                 <a href="gerenciar_aulas.php?curso_id=<?= $curso["codigo"] ?>" class="btn-acao-tabela btn-acao-aulas" title="Gerenciar aulas">
                                                     🎬 Aulas
                                                 </a>
+                                                <form action="../php/excluir_curso.php" method="post" onsubmit="return confirm('Excluir este curso, aulas, comentários, matrículas e favoritos? Esta ação não pode ser desfeita.');" style="display: inline;">
+                                                    <input type="hidden" name="codigo" value="<?= (int)$curso["codigo"] ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
+                                                    <button type="submit" class="btn-acao-tabela btn-acao-excluir" title="Excluir curso">🗑 Excluir</button>
+                                                </form>
                                             </div>
                                         </td>
                                     </tr>
                                 <?php endwhile; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="10" style="text-align: center; padding: 40px; color: #8992a5;">
+                                    <td colspan="12" style="text-align: center; padding: 40px; color: #8992a5;">
                                         Nenhum curso cadastrado no momento.
                                     </td>
                                 </tr>

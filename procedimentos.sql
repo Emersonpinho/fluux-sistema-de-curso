@@ -1,6 +1,6 @@
 -- Procedimentos armazenados para operacoes de escrita do sistema Fluux.
 -- Execute depois de criar/importar fluuxbd4.0.sql.
--- Este arquivo cria os procedimentos, mas nao altera nem chama o PHP.
+-- Os procedimentos de curso sao chamados pelos fluxos administrativos em php/.
 USE fluux;
 
 DELIMITER $$
@@ -79,7 +79,6 @@ DROP PROCEDURE IF EXISTS sp_editar_curso$$
 CREATE PROCEDURE sp_editar_curso(
     IN p_codigo INT,
     IN p_nome VARCHAR(150),
-    IN p_status VARCHAR(50),
     IN p_ementa TEXT,
     IN p_nivel_id INT,
     IN p_duracao INT,
@@ -88,12 +87,50 @@ CREATE PROCEDURE sp_editar_curso(
 BEGIN
     UPDATE curso
     SET nome = p_nome,
-        status = p_status,
         ementa = p_ementa,
         nivel_id = p_nivel_id,
         duracao = p_duracao,
         url_imagem = p_url_imagem
     WHERE codigo = p_codigo;
+END$$
+
+-- Altera a visibilidade de um curso sem modificar os demais dados.
+DROP PROCEDURE IF EXISTS sp_alterar_status_curso$$
+CREATE PROCEDURE sp_alterar_status_curso(
+    IN p_codigo INT,
+    IN p_status VARCHAR(50)
+)
+BEGIN
+    IF p_status IS NULL OR p_status NOT IN ('ativo', 'inativo') THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Status de curso invalido.';
+    END IF;
+
+    UPDATE curso
+    SET status = p_status
+    WHERE codigo = p_codigo;
+END$$
+
+-- Exclui um curso e seus dados dependentes de forma atomica.
+DROP PROCEDURE IF EXISTS sp_excluir_curso$$
+CREATE PROCEDURE sp_excluir_curso(IN p_codigo INT)
+BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    DELETE FROM comentario_aula
+    WHERE aula_id IN (SELECT id FROM aula WHERE curso_id = p_codigo);
+    DELETE FROM imagem_aula
+    WHERE aula_id IN (SELECT id FROM aula WHERE curso_id = p_codigo);
+    DELETE FROM aula WHERE curso_id = p_codigo;
+    DELETE FROM matricula_curso WHERE curso_codigo = p_codigo;
+    DELETE FROM curso_salvo WHERE curso_codigo = p_codigo;
+    DELETE FROM curso WHERE codigo = p_codigo;
+    COMMIT;
 END$$
 
 -- Cadastra uma aula e, se informada, sua imagem de apoio.
@@ -221,6 +258,8 @@ DELIMITER ;
 -- Exemplos de uso no MySQL:
 -- CALL sp_matricular_aluno(1, 1);
 -- CALL sp_cancelar_matricula(1, 1);
+-- CALL sp_alterar_status_curso(1, 'inativo');
+-- CALL sp_excluir_curso(1);
 -- CALL sp_comentar_aula(1, 1, 'Comentario de exemplo');
 -- CALL sp_cadastrar_aula(1, 'Aula nova', 'Descricao', 'https://exemplo.com/video', NULL);
 -- CALL sp_atualizar_foto_aluno(1, NULL);

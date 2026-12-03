@@ -1,5 +1,5 @@
 -- Views de leitura usadas pelas telas do sistema Fluux.
--- O arquivo cria 9 views diferentes, cada uma reunindo dados para uma finalidade.
+-- O arquivo cria 11 views diferentes, cada uma reunindo dados para uma finalidade.
 -- Execute depois de criar/importar fluuxbd4.0.sql.
 USE fluux;
 
@@ -30,6 +30,26 @@ SELECT
     url_imagem
 FROM vw_cursos
 WHERE status = 'ativo';
+
+-- Indicadores de cada curso para relatorios administrativos.
+-- Requer que funcoes.sql seja executado antes deste arquivo.
+CREATE OR REPLACE VIEW vw_relatorio_cursos AS
+SELECT
+    c.codigo,
+    c.nome,
+    c.status,
+    c.duracao,
+    c.url_imagem,
+    c.ementa,
+    c.adm_id,
+    COALESCE(adm.nome, 'Administrador') AS adm_nome,
+    COALESCE(n.nome, 'Geral') AS nivel_nome,
+    fn_total_matriculas_curso(c.codigo) AS total_matriculados,
+    fn_total_cursos_salvos_curso(c.codigo) AS total_salvos,
+    fn_total_aulas_curso(c.codigo) AS total_aulas
+FROM curso c
+LEFT JOIN nivel n ON n.id = c.nivel_id
+LEFT JOIN adm ON adm.id = c.adm_id;
 
 -- Dados cadastrais dos alunos com o nome do nível e totais de matrículas e cursos salvos.
 CREATE OR REPLACE VIEW vw_alunos AS
@@ -84,6 +104,22 @@ SELECT
     COALESCE(n.nome, 'Geral') AS nivel_nome
 FROM curso_salvo cs
 INNER JOIN curso c ON c.codigo = cs.curso_codigo
+LEFT JOIN nivel n ON n.id = c.nivel_id;
+
+-- Matrículas com os dados básicos do aluno e do curso para consultas administrativas.
+CREATE OR REPLACE VIEW vw_matriculas_detalhadas AS
+SELECT
+    mc.aluno_matricula,
+    a.nome AS aluno_nome,
+    a.email AS aluno_email,
+    mc.curso_codigo AS codigo,
+    c.nome AS curso_nome,
+    c.status,
+    c.duracao,
+    COALESCE(n.nome, 'Geral') AS nivel_nome
+FROM matricula_curso mc
+INNER JOIN aluno a ON a.matricula = mc.aluno_matricula
+INNER JOIN curso c ON c.codigo = mc.curso_codigo
 LEFT JOIN nivel n ON n.id = c.nivel_id;
 
 -- Aulas com o nome do curso e a quantidade de imagens de apoio de cada aula.
@@ -145,9 +181,11 @@ SELECT
 -- Exemplos de consulta:
 -- SELECT * FROM vw_cursos_ativos ORDER BY codigo ASC;
 -- SELECT * FROM vw_cursos ORDER BY codigo ASC;
+-- SELECT * FROM vw_relatorio_cursos ORDER BY codigo ASC;
 -- SELECT * FROM vw_alunos ORDER BY matricula DESC;
 -- SELECT * FROM vw_cursos_matriculados WHERE aluno_matricula = 1 ORDER BY codigo ASC;
 -- SELECT * FROM vw_cursos_salvos WHERE aluno_matricula = 1 ORDER BY codigo ASC;
+-- SELECT * FROM vw_matriculas_detalhadas WHERE aluno_matricula = 1 ORDER BY curso_nome ASC;
 -- SELECT * FROM vw_aulas WHERE curso_id = 1 ORDER BY id ASC;
 -- SELECT * FROM vw_imagens_aula WHERE aula_id = 1;
 -- SELECT * FROM vw_comentarios_aula WHERE aula_id = 1 ORDER BY data_criacao DESC;
