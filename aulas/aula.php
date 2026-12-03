@@ -8,12 +8,11 @@ require_once "../php/conexao.php";
 $curso_id = isset($_GET["curso_id"]) ? (int)$_GET["curso_id"] : 1;
 $aula_id  = isset($_GET["aula_id"]) ? (int)$_GET["aula_id"] : 0;
 
-// Busca informações do curso
+// Busca informações do curso pela view criada no MySQL.
 $sql_curso = "
-    SELECT c.codigo, c.nome, c.ementa, c.duracao, COALESCE(n.nome, 'Geral') AS nivel_nome
-    FROM curso c
-    LEFT JOIN nivel n ON c.nivel_id = n.id
-    WHERE c.codigo = $curso_id
+    SELECT codigo, nome, ementa, duracao, nivel_nome
+    FROM vw_cursos
+    WHERE codigo = $curso_id
 ";
 $res_curso = mysqli_query($conexao, $sql_curso);
 $curso = ($res_curso && mysqli_num_rows($res_curso) > 0) ? mysqli_fetch_assoc($res_curso) : null;
@@ -48,8 +47,8 @@ if ($tipo_usuario === "adm") {
     }
 }
 
-// Busca todas as aulas do curso na tabela aula
-$sql_aulas = "SELECT id, curso_id, titulo, descricao, url FROM aula WHERE curso_id = $curso_id ORDER BY id ASC";
+// Busca as aulas pela view criada no MySQL.
+$sql_aulas = "SELECT id, curso_id, titulo, descricao, url FROM vw_aulas WHERE curso_id = $curso_id ORDER BY id ASC";
 $res_aulas = mysqli_query($conexao, $sql_aulas);
 
 $lista_aulas = [];
@@ -80,11 +79,11 @@ if (!empty($lista_aulas)) {
     }
 }
 
-// Busca imagens de apoio na tabela imagem_aula
+// Busca imagens de apoio pela view criada no MySQL.
 $imagens_aula = [];
 if ($aula_atual) {
     $cur_aula_id = (int)$aula_atual["id"];
-    $sql_imgs = "SELECT id, url_imagem FROM imagem_aula WHERE aula_id = $cur_aula_id";
+    $sql_imgs = "SELECT id, url_imagem FROM vw_imagens_aula WHERE aula_id = $cur_aula_id";
     $res_imgs = mysqli_query($conexao, $sql_imgs);
     if ($res_imgs) {
         while ($img_row = mysqli_fetch_assoc($res_imgs)) {
@@ -317,14 +316,20 @@ $codigo_pad = str_pad($curso["codigo"], 3, "0", STR_PAD_LEFT);
                         <?php
                         $cur_aula_id = (int)$aula_atual["id"];
                         $sql_comentarios = "
-                            SELECT cm.id, cm.comentario, cm.data_criacao, a.nome, a.foto
-                            FROM comentario_aula cm
-                            INNER JOIN aluno a ON a.matricula = cm.aluno_matricula
-                            WHERE cm.aula_id = $cur_aula_id
-                            ORDER BY cm.data_criacao DESC, cm.id DESC
+                            SELECT id, comentario, data_criacao,
+                                   aluno_nome AS nome, aluno_foto AS foto
+                            FROM vw_comentarios_aula
+                            WHERE aula_id = $cur_aula_id
+                            ORDER BY data_criacao DESC, id DESC
                         ";
                         $res_comentarios = mysqli_query($conexao, $sql_comentarios);
-                        $total_comentarios = ($res_comentarios) ? mysqli_num_rows($res_comentarios) : 0;
+                        $sql_total_comentarios = "SELECT fn_total_comentarios_aula($cur_aula_id) AS total";
+                        $res_total_comentarios = mysqli_query($conexao, $sql_total_comentarios);
+                        if (!$res_total_comentarios) {
+                            die("Erro ao consultar fn_total_comentarios_aula: " . mysqli_error($conexao));
+                        }
+                        $row_total_comentarios = mysqli_fetch_assoc($res_total_comentarios);
+                        $total_comentarios = (int)$row_total_comentarios["total"];
                         ?>
 
                         <span class="comentario-contador"><?= $total_comentarios ?> <?= $total_comentarios === 1 ? "comentário" : "comentários" ?></span>

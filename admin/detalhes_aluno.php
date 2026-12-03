@@ -11,12 +11,11 @@ if ($matricula <= 0) {
     exit;
 }
 
-// 1. Busca os dados do aluno
+// 1. Busca os dados do aluno pela view criada no MySQL.
 $sql_aluno = "
-    SELECT a.matricula, a.nome, a.cpf, a.email, a.nivel_id, a.foto, COALESCE(n.nome, 'Iniciante') AS nivel_nome
-    FROM aluno a
-    LEFT JOIN nivel n ON a.nivel_id = n.id
-    WHERE a.matricula = $matricula
+    SELECT matricula, nome, cpf, email, nivel_id, foto, nivel_nome
+    FROM vw_alunos
+    WHERE matricula = $matricula
 ";
 $res_aluno = mysqli_query($conexao, $sql_aluno);
 
@@ -27,26 +26,22 @@ if (!$res_aluno || mysqli_num_rows($res_aluno) === 0) {
 
 $aluno = mysqli_fetch_assoc($res_aluno);
 
-// 2. Busca os cursos matriculados
+// 2. Busca os cursos matriculados pela view criada no MySQL.
 $sql_matriculas = "
-    SELECT c.codigo, c.nome, c.duracao, c.status, COALESCE(n.nome, 'Geral') AS nivel_nome
-    FROM matricula_curso mc
-    JOIN curso c ON mc.curso_codigo = c.codigo
-    LEFT JOIN nivel n ON c.nivel_id = n.id
-    WHERE mc.aluno_matricula = $matricula
-    ORDER BY c.nome ASC
+    SELECT codigo, nome, duracao, status, nivel_nome
+    FROM vw_cursos_matriculados
+    WHERE aluno_matricula = $matricula
+    ORDER BY nome ASC
 ";
 $res_matriculas = mysqli_query($conexao, $sql_matriculas);
 $total_matriculas = ($res_matriculas) ? mysqli_num_rows($res_matriculas) : 0;
 
-// 3. Busca os cursos salvos (favoritos)
+// 3. Busca os cursos salvos pela view criada no MySQL.
 $sql_salvos = "
-    SELECT c.codigo, c.nome, c.duracao, c.status, COALESCE(n.nome, 'Geral') AS nivel_nome
-    FROM curso_salvo cs
-    JOIN curso c ON cs.curso_codigo = c.codigo
-    LEFT JOIN nivel n ON c.nivel_id = n.id
-    WHERE cs.aluno_matricula = $matricula
-    ORDER BY c.nome ASC
+    SELECT codigo, nome, duracao, status, nivel_nome
+    FROM vw_cursos_salvos
+    WHERE aluno_matricula = $matricula
+    ORDER BY nome ASC
 ";
 $res_salvos = mysqli_query($conexao, $sql_salvos);
 $total_salvos = ($res_salvos) ? mysqli_num_rows($res_salvos) : 0;

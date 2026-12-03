@@ -7,15 +7,11 @@ require_once "../php/conexao.php";
 $sucesso = isset($_GET["sucesso"]) ? $_GET["sucesso"] : null;
 $erro    = isset($_GET["erro"]) ? $_GET["erro"] : null;
 
-// Busca todos os alunos com dados do nível e contagem de cursos
+// Busca os alunos e seus totais pela view criada no MySQL.
 $query_alunos = "
-    SELECT a.matricula, a.nome, a.cpf, a.email, a.foto,
-           COALESCE(n.nome, 'Iniciante') AS nivel_nome,
-           (SELECT COUNT(*) FROM matricula_curso mc WHERE mc.aluno_matricula = a.matricula) AS total_matriculas,
-           (SELECT COUNT(*) FROM curso_salvo cs WHERE cs.aluno_matricula = a.matricula) AS total_salvos
-    FROM aluno a
-    LEFT JOIN nivel n ON a.nivel_id = n.id
-    ORDER BY a.matricula DESC
+    SELECT matricula, nome, cpf, email, foto, nivel_nome, total_matriculas, total_salvos
+    FROM vw_alunos
+    ORDER BY matricula DESC
 ";
 $resultado_alunos = mysqli_query($conexao, $query_alunos);
 $total_alunos = ($resultado_alunos) ? mysqli_num_rows($resultado_alunos) : 0;

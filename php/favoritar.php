@@ -42,10 +42,10 @@ if ($metodo === 'GET') {
         $lista = array_values($_SESSION['favoritos']);
     }
 
-    // Carrega todos os cursos cadastrados para suporte a cursos dinâmicos
+    // Carrega cursos ativos pela view criada no MySQL.
     $banco_cursos = array();
     if ($conexao) {
-        $sql_todos = "SELECT c.codigo, c.nome, c.url_imagem, COALESCE(n.nome, 'Iniciante') AS nivel_nome FROM curso c LEFT JOIN nivel n ON c.nivel_id = n.id WHERE c.status = 'ativo' ORDER BY c.codigo ASC";
+        $sql_todos = "SELECT codigo, nome, url_imagem, nivel_nome FROM vw_cursos_ativos ORDER BY codigo ASC";
         $res_todos = mysqli_query($conexao, $sql_todos);
         if ($res_todos) {
             $imagens_padrao = array(

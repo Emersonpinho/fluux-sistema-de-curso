@@ -37,7 +37,7 @@ $matricula = $_SESSION["usuario_id"];
 ===================================================== */
 
 $sql = "SELECT matricula, nome, cpf, email, nivel_id, foto
-        FROM aluno
+        FROM vw_alunos
         WHERE matricula = '$matricula'";
 
 $resultado = mysqli_query($conexao, $sql);
@@ -72,16 +72,14 @@ $inicial = strtoupper(substr($nome, 0, 1));
 
 
 /* =====================================================
-   BUSCA AS MATRÍCULAS DO ALUNO (Tabela matricula_curso)
+   BUSCA AS MATRÍCULAS DO ALUNO PELA VIEW DO MYSQL
 ===================================================== */
 
 $sql_matriculas = "
-    SELECT c.codigo, c.nome, c.ementa, c.duracao, c.url_imagem, n.nome AS nivel_nome
-    FROM matricula_curso mc
-    JOIN curso c ON mc.curso_codigo = c.codigo
-    JOIN nivel n ON c.nivel_id = n.id
-    WHERE mc.aluno_matricula = '$matricula'
-    ORDER BY c.codigo ASC
+    SELECT codigo, nome, ementa, duracao, url_imagem, nivel_nome
+    FROM vw_cursos_matriculados
+    WHERE aluno_matricula = '$matricula'
+    ORDER BY codigo ASC
 ";
 
 $resultado_matriculas = mysqli_query($conexao, $sql_matriculas);
@@ -95,16 +93,14 @@ if ($resultado_matriculas) {
 
 
 /* =====================================================
-   BUSCA OS CURSOS SALVOS DO ALUNO (Tabela curso_salvo)
+   BUSCA OS CURSOS SALVOS DO ALUNO PELA VIEW DO MYSQL
 ===================================================== */
 
 $sql_salvos = "
-    SELECT c.codigo, c.nome, c.ementa, c.duracao, c.url_imagem, n.nome AS nivel_nome
-    FROM curso_salvo cs
-    JOIN curso c ON cs.curso_codigo = c.codigo
-    JOIN nivel n ON c.nivel_id = n.id
-    WHERE cs.aluno_matricula = '$matricula'
-    ORDER BY c.codigo ASC
+    SELECT codigo, nome, ementa, duracao, url_imagem, nivel_nome
+    FROM vw_cursos_salvos
+    WHERE aluno_matricula = '$matricula'
+    ORDER BY codigo ASC
 ";
 
 $resultado_salvos = mysqli_query($conexao, $sql_salvos);

@@ -8,14 +8,11 @@ require_once "php/conexao.php";
 
 /** @var mysqli $conexao */
 
-// Busca apenas cursos ativos no banco de dados para os alunos na tela inicial
+// Busca os cursos ativos pela view criada no MySQL.
 $sql_cursos = "
-    SELECT c.codigo, c.nome, c.status, c.duracao, c.ementa, c.url_imagem,
-           COALESCE(n.nome, 'Iniciante') AS nivel_nome
-    FROM curso c
-    LEFT JOIN nivel n ON c.nivel_id = n.id
-    WHERE c.status = 'ativo'
-    ORDER BY c.codigo ASC
+    SELECT codigo, nome, status, duracao, ementa, url_imagem, nivel_nome
+    FROM vw_cursos_ativos
+    ORDER BY codigo ASC
 ";
 $res_cursos = mysqli_query($conexao, $sql_cursos);
 $lista_cursos = array();

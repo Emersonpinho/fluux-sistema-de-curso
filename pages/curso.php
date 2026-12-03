@@ -9,13 +9,11 @@ require_once __DIR__ . "/../php/conexao.php";
 
 $id = isset($_GET["id"]) ? (int)$_GET["id"] : (isset($_GET["codigo"]) ? (int)$_GET["codigo"] : 1);
 
-// Busca os dados do curso no banco de dados
+// Busca os dados do curso pela view criada no MySQL.
 $sql_curso = "
-    SELECT c.codigo, c.nome, c.status, c.duracao, c.ementa, c.url_imagem,
-           COALESCE(n.nome, 'Iniciante') AS nivel_nome
-    FROM curso c
-    LEFT JOIN nivel n ON c.nivel_id = n.id
-    WHERE c.codigo = $id
+    SELECT codigo, nome, status, duracao, ementa, url_imagem, nivel_nome
+    FROM vw_cursos
+    WHERE codigo = $id
 ";
 $res_curso = mysqli_query($conexao, $sql_curso);
 $curso = ($res_curso && mysqli_num_rows($res_curso) > 0) ? mysqli_fetch_assoc($res_curso) : null;
@@ -27,8 +25,8 @@ if (!$curso) {
 
 $codigo_pad = str_pad($curso["codigo"], 3, "0", STR_PAD_LEFT);
 
-// Busca as aulas cadastradas para este curso
-$sql_aulas = "SELECT id, titulo, descricao FROM aula WHERE curso_id = $id ORDER BY id ASC";
+// Busca as aulas pela view criada no MySQL.
+$sql_aulas = "SELECT id, titulo, descricao FROM vw_aulas WHERE curso_id = $id ORDER BY id ASC";
 $res_aulas = mysqli_query($conexao, $sql_aulas);
 $lista_aulas = [];
 if ($res_aulas) {

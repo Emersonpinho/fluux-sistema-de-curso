@@ -4,52 +4,33 @@ require_once "../php/conexao.php";
 
 /** @var mysqli $conexao */
 
-// 1. Total de Alunos
-$res_alunos = mysqli_query($conexao, "SELECT COUNT(*) AS total FROM aluno");
-$total_alunos = 0;
-if ($res_alunos) {
-    $row = mysqli_fetch_assoc($res_alunos);
-    $total_alunos = isset($row["total"]) ? $row["total"] : 0;
+// Busca os quatro totais pela view vw_dashboard.
+$res_dashboard = mysqli_query($conexao, "SELECT * FROM vw_dashboard");
+if (!$res_dashboard) {
+    die("Erro ao consultar a view vw_dashboard: " . mysqli_error($conexao));
 }
-
-// 2. Total de Cursos
-$res_cursos = mysqli_query($conexao, "SELECT COUNT(*) AS total FROM curso");
-$total_cursos = 0;
-if ($res_cursos) {
-    $row = mysqli_fetch_assoc($res_cursos);
-    $total_cursos = isset($row["total"]) ? $row["total"] : 0;
+$dashboard = mysqli_fetch_assoc($res_dashboard);
+if (!$dashboard) {
+    die("A view vw_dashboard não retornou os totais do painel.");
 }
-
-// 3. Total de Aulas
-$res_aulas = mysqli_query($conexao, "SELECT COUNT(*) AS total FROM aula");
-$total_aulas = 0;
-if ($res_aulas) {
-    $row = mysqli_fetch_assoc($res_aulas);
-    $total_aulas = isset($row["total"]) ? $row["total"] : 0;
-}
-
-// 4. Total de Matrículas
-$res_matriculas = mysqli_query($conexao, "SELECT COUNT(*) AS total FROM matricula_curso");
-$total_matriculas = 0;
-if ($res_matriculas) {
-    $row = mysqli_fetch_assoc($res_matriculas);
-    $total_matriculas = isset($row["total"]) ? $row["total"] : 0;
-}
+$total_alunos = $dashboard["total_alunos"];
+$total_cursos = $dashboard["total_cursos"];
+$total_aulas = $dashboard["total_aulas"];
+$total_matriculas = $dashboard["total_matriculas"];
 
 // 5. Cursos recentes
 $query_cursos = "
-    SELECT c.codigo, c.nome, c.status, c.duracao, COALESCE(n.nome, 'Geral') AS nivel_nome 
-    FROM curso c 
-    LEFT JOIN nivel n ON c.nivel_id = n.id 
-    ORDER BY c.codigo ASC 
+    SELECT codigo, nome, status, duracao, nivel_nome
+    FROM vw_cursos
+    ORDER BY codigo ASC
     LIMIT 6
 ";
 $resultado_cursos = mysqli_query($conexao, $query_cursos);
 
 // 6. Alunos recentes
 $query_alunos = "
-    SELECT matricula, nome, email, cpf 
-    FROM aluno 
+    SELECT matricula, nome, email, cpf
+    FROM vw_alunos
     ORDER BY matricula DESC 
     LIMIT 5
 ";
