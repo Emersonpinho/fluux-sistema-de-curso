@@ -25,8 +25,8 @@ if (!$curso) {
 
 $codigo_pad = str_pad($curso["codigo"], 3, "0", STR_PAD_LEFT);
 
-// Busca as aulas diretamente na tabela para nao depender da view vw_aulas.
-$sql_aulas = "SELECT id, titulo, descricao FROM aula WHERE curso_id = $id ORDER BY id ASC";
+// Busca as aulas pela view criada no MySQL.
+$sql_aulas = "SELECT id, titulo, descricao FROM vw_aulas WHERE curso_id = $id ORDER BY id ASC";
 $res_aulas = mysqli_query($conexao, $sql_aulas);
 if (!$res_aulas) {
     die("Erro ao buscar as aulas do curso: " . mysqli_error($conexao));

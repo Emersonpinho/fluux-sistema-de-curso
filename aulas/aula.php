@@ -34,7 +34,7 @@ $recem_matriculado = false;
 if ($tipo_usuario === "adm") {
     $matriculado = true;
 } else if ($esta_logado && $matricula_aluno) {
-    $chk_mat = mysqli_query($conexao, "SELECT 1 FROM matricula_curso WHERE aluno_matricula = $matricula_aluno AND curso_codigo = $curso_id");
+    $chk_mat = mysqli_query($conexao, "SELECT codigo FROM vw_cursos_matriculados WHERE aluno_matricula = $matricula_aluno AND codigo = $curso_id");
     if ($chk_mat && mysqli_num_rows($chk_mat) > 0) {
         $matriculado = true;
     } else if ($tipo_usuario === "aluno") {
@@ -56,8 +56,8 @@ if ($tipo_usuario === "adm") {
     }
 }
 
-// Busca as aulas diretamente na tabela para nao depender da view vw_aulas.
-$sql_aulas = "SELECT id, curso_id, titulo, descricao, url FROM aula WHERE curso_id = $curso_id ORDER BY id ASC";
+// Busca as aulas pela view criada no MySQL.
+$sql_aulas = "SELECT id, curso_id, titulo, descricao, url FROM vw_aulas WHERE curso_id = $curso_id ORDER BY id ASC";
 $res_aulas = mysqli_query($conexao, $sql_aulas);
 if (!$res_aulas) {
     die("Erro ao buscar as aulas do curso: " . mysqli_error($conexao));
@@ -89,11 +89,11 @@ if (!empty($lista_aulas)) {
     }
 }
 
-// Busca imagens de apoio diretamente na tabela.
+// Busca imagens de apoio pela view criada no MySQL.
 $imagens_aula = [];
 if ($aula_atual) {
     $cur_aula_id = (int)$aula_atual["id"];
-    $sql_imgs = "SELECT id, url_imagem FROM imagem_aula WHERE aula_id = $cur_aula_id";
+    $sql_imgs = "SELECT id, url_imagem FROM vw_imagens_aula WHERE aula_id = $cur_aula_id";
     $res_imgs = mysqli_query($conexao, $sql_imgs);
     if (!$res_imgs) {
         die("Erro ao buscar as imagens da aula: " . mysqli_error($conexao));

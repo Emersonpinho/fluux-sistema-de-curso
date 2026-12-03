@@ -11,8 +11,8 @@ if ($matricula <= 0) {
     exit;
 }
 
-// Busca o aluno
-$sql = "SELECT * FROM aluno WHERE matricula = $matricula";
+// Busca o aluno pela view criada no MySQL.
+$sql = "SELECT matricula, nome, cpf, email, nivel_id, nivel_nome, foto FROM vw_alunos WHERE matricula = $matricula";
 $res = mysqli_query($conexao, $sql);
 
 if (!$res || mysqli_num_rows($res) === 0) {

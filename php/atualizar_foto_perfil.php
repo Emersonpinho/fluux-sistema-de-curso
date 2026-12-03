@@ -7,14 +7,14 @@ if (!isset($_SESSION["usuario_id"])) {
 }
 
 require_once "conexao.php";
-/** @var mysqli $conexao */call
+/** @var mysqli $conexao */
 $matricula = (int)$_SESSION["usuario_id"];
 
 // 1. AÇÃO DE REMOVER FOTO
 if (isset($_GET["remover"]) && $_GET["remover"] == "1") {
     // Guarda a foto atual para apagar o arquivo somente depois de atualizar o banco.
     $arquivo_antigo = null;
-    $res = mysqli_query($conexao, "SELECT foto FROM aluno WHERE matricula = $matricula");
+    $res = mysqli_query($conexao, "SELECT foto FROM vw_alunos WHERE matricula = $matricula");
     if ($res && $row = mysqli_fetch_assoc($res)) {
         if (!empty($row["foto"])) {
             $arquivo_antigo = __DIR__ . "/../" . ltrim($row["foto"], "/");
@@ -82,7 +82,7 @@ if (isset($_FILES["nova_foto"]) && $_FILES["nova_foto"]["error"] !== UPLOAD_ERR_
 
     // Guarda a foto anterior para removê-la depois que o banco for atualizado.
     $arquivo_antigo = null;
-    $res = mysqli_query($conexao, "SELECT foto FROM aluno WHERE matricula = $matricula");
+    $res = mysqli_query($conexao, "SELECT foto FROM vw_alunos WHERE matricula = $matricula");
     if ($res && $row = mysqli_fetch_assoc($res)) {
         if (!empty($row["foto"])) {
             $arquivo_antigo = __DIR__ . "/../" . ltrim($row["foto"], "/");

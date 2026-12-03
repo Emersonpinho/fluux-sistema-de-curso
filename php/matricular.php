@@ -25,12 +25,12 @@ if ($metodo === 'GET') {
     }
 
     $lista = array();
-    $sql = "SELECT curso_codigo FROM matricula_curso WHERE aluno_matricula = $matricula";
+    $sql = "SELECT codigo FROM vw_cursos_matriculados WHERE aluno_matricula = $matricula";
     $res = mysqli_query($conexao, $sql);
 
     if ($res) {
         while ($row = mysqli_fetch_assoc($res)) {
-            $cd = (int)$row["curso_codigo"];
+            $cd = (int)$row["codigo"];
             $lista[] = str_pad($cd, 3, "0", STR_PAD_LEFT);
             $lista[] = (string)$cd;
         }
@@ -113,7 +113,7 @@ if ($metodo === 'POST') {
     }
 
     // Verifica se já está matriculado
-    $check = mysqli_query($conexao, "SELECT 1 FROM matricula_curso WHERE aluno_matricula = $matricula AND curso_codigo = $codigo_int");
+    $check = mysqli_query($conexao, "SELECT codigo FROM vw_cursos_matriculados WHERE aluno_matricula = $matricula AND codigo = $codigo_int");
 
     if ($check && mysqli_num_rows($check) > 0) {
         echo json_encode(array(

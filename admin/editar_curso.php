@@ -11,8 +11,8 @@ if ($codigo <= 0) {
     exit;
 }
 
-// Busca o curso a ser editado
-$sql = "SELECT * FROM curso WHERE codigo = $codigo";
+// Busca o curso a ser editado pela view criada no MySQL.
+$sql = "SELECT codigo, nome, status, ementa, nivel_id, nivel_nome, duracao, url_imagem FROM vw_cursos WHERE codigo = $codigo";
 $res = mysqli_query($conexao, $sql);
 
 if (!$res || mysqli_num_rows($res) === 0) {

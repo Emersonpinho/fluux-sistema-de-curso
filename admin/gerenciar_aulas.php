@@ -8,8 +8,8 @@ $curso_id = isset($_GET["curso_id"]) ? (int)$_GET["curso_id"] : 1;
 $sucesso  = isset($_GET["sucesso"]) ? $_GET["sucesso"] : null;
 $erro     = isset($_GET["erro"]) ? $_GET["erro"] : null;
 
-// Busca o curso diretamente para que a tela não dependa das views.
-$sql_c = "SELECT codigo, nome, duracao FROM curso WHERE codigo = $curso_id";
+// Busca os dados do curso pela view criada no MySQL.
+$sql_c = "SELECT codigo, nome, duracao FROM vw_cursos WHERE codigo = $curso_id";
 $res_c = mysqli_query($conexao, $sql_c);
 if (!$res_c) {
     die("Erro ao consultar o curso: " . mysqli_error($conexao));
@@ -21,13 +21,12 @@ if (!$curso) {
     exit;
 }
 
-// Busca as aulas e conta as imagens de apoio de cada uma.
+// Busca as aulas e os totais de imagens pela view vw_aulas.
 $sql_a = "
-    SELECT a.id, a.titulo, a.descricao, a.url,
-           (SELECT COUNT(*) FROM imagem_aula ia WHERE ia.aula_id = a.id) AS total_imagens
-    FROM aula a
-    WHERE a.curso_id = $curso_id
-    ORDER BY a.id ASC
+    SELECT id, titulo, descricao, url, total_imagens
+    FROM vw_aulas
+    WHERE curso_id = $curso_id
+    ORDER BY id ASC
 ";
 $res_a = mysqli_query($conexao, $sql_a);
 if (!$res_a) {
